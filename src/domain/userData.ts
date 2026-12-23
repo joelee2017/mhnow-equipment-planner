@@ -1,4 +1,4 @@
-import { emptyUserData, type RecentEntry, type UserData } from './types';
+import { emptyUserData, type Plan, type PlanItem, type RecentEntry, type UserData } from './types';
 
 export const RECENT_LIMIT = 10;
 
@@ -95,8 +95,95 @@ export function addRecent(
   };
 }
 
+/* ---------------- 計畫清單 ---------------- */
+
+const newPlanId = (now: string) =>
+  `plan-${Date.parse(now).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+/** 新增計畫；名稱空白時以綁定魔物或「新計畫」命名 */
+export function createPlan(
+  data: UserData,
+  input: { name?: string; family?: string },
+  now = new Date().toISOString(),
+  id = newPlanId(now),
+): { data: UserData; plan: Plan } {
+  const name = input.name?.trim() || (input.family ? `${input.family}計畫` : '新計畫');
+  const plan: Plan = {
+    id,
+    name,
+    ...(input.family ? { family: input.family } : {}),
+    items: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+  return { data: { ...data, plans: [...data.plans, plan], lastModifiedAt: now }, plan };
+}
+
+const mapPlan = (data: UserData, planId: string, now: string, fn: (plan: Plan) => Plan): UserData => {
+  if (!data.plans.some((p) => p.id === planId)) return data;
+  return {
+    ...data,
+    plans: data.plans.map((p) => (p.id === planId ? { ...fn(p), updatedAt: now } : p)),
+    lastModifiedAt: now,
+  };
+};
+
+export function renamePlan(
+  data: UserData,
+  planId: string,
+  name: string,
+  now = new Date().toISOString(),
+): UserData {
+  const trimmed = name.trim();
+  if (!trimmed) return data;
+  return mapPlan(data, planId, now, (p) => ({ ...p, name: trimmed }));
+}
+
+export function deletePlan(data: UserData, planId: string, now = new Date().toISOString()): UserData {
+  if (!data.plans.some((p) => p.id === planId)) return data;
+  return { ...data, plans: data.plans.filter((p) => p.id !== planId), lastModifiedAt: now };
+}
+
+/**
+ * 加入裝備到計畫：同一計畫同一裝備不重複，已存在則更新其階級設定。
+ * replaced = true 表示是更新既有項目（呼叫端提示使用者）。
+ */
+export function upsertPlanItem(
+  data: UserData,
+  planId: string,
+  item: PlanItem,
+  now = new Date().toISOString(),
+): { data: UserData; replaced: boolean } {
+  const plan = data.plans.find((p) => p.id === planId);
+  if (!plan) return { data, replaced: false };
+  const replaced = plan.items.some((i) => i.equipmentId === item.equipmentId);
+  const next = mapPlan(data, planId, now, (p) => ({
+    ...p,
+    items: replaced
+      ? p.items.map((i) => (i.equipmentId === item.equipmentId ? item : i))
+      : [...p.items, item],
+  }));
+  return { data: next, replaced };
+}
+
+export function removePlanItem(
+  data: UserData,
+  planId: string,
+  equipmentId: string,
+  now = new Date().toISOString(),
+): UserData {
+  return mapPlan(data, planId, now, (p) => ({
+    ...p,
+    items: p.items.filter((i) => i.equipmentId !== equipmentId),
+  }));
+}
+
 export type ImportResult =
-  | { ok: true; data: UserData; summary: { inventoryCount: number; recentCount: number; lastModifiedAt: string } }
+  | {
+      ok: true;
+      data: UserData;
+      summary: { inventoryCount: number; recentCount: number; planCount: number; lastModifiedAt: string };
+    }
   | { ok: false; reason: string };
 
 /** 驗證匯入 JSON；任何錯誤都回傳失敗，呼叫端不得更動既有資料 */
@@ -140,10 +227,65 @@ export function validateImport(raw: unknown): ImportResult {
     });
   }
   if (!isValidDateString(raw.lastModifiedAt)) return { ok: false, reason: 'lastModifiedAt 格式錯誤' };
+  // plans 為多計畫版新增；舊資料沒有，視為空清單
+  const plans: Plan[] = [];
+  if (raw.plans !== undefined) {
+    if (!Array.isArray(raw.plans)) return { ok: false, reason: 'plans 格式錯誤' };
+    const seenIds = new Set<string>();
+    for (const p of raw.plans) {
+      if (
+        !isRecord(p) ||
+        typeof p.id !== 'string' ||
+        p.id === '' ||
+        seenIds.has(p.id) ||
+        typeof p.name !== 'string' ||
+        p.name.trim() === '' ||
+        !(p.family === undefined || typeof p.family === 'string') ||
+        !Array.isArray(p.items) ||
+        !(p.createdAt === undefined || isValidDateString(p.createdAt)) ||
+        !(p.updatedAt === undefined || isValidDateString(p.updatedAt))
+      ) {
+        return { ok: false, reason: '計畫清單格式錯誤' };
+      }
+      seenIds.add(p.id);
+      // 同一計畫同一裝備不重複：重複時保留最後一筆（與 upsert 語意一致）
+      const itemByEquipment = new Map<string, PlanItem>();
+      for (const item of p.items) {
+        if (
+          !isRecord(item) ||
+          typeof item.equipmentId !== 'string' ||
+          item.equipmentId === '' ||
+          !(item.currentGrade === null || isNonNegativeSafeInt(item.currentGrade)) ||
+          !(item.currentLevel === undefined || item.currentLevel === null || isLevel(item.currentLevel)) ||
+          !isNonNegativeSafeInt(item.targetGrade) ||
+          !(item.targetLevel === undefined || isLevel(item.targetLevel))
+        ) {
+          return { ok: false, reason: `計畫「${p.name}」的裝備項目格式錯誤（階級／Lv 超出範圍）` };
+        }
+        const currentGrade = item.currentGrade as number | null;
+        itemByEquipment.set(item.equipmentId, {
+          equipmentId: item.equipmentId,
+          currentGrade,
+          currentLevel: currentGrade === null ? null : isLevel(item.currentLevel) ? item.currentLevel : 5,
+          targetGrade: item.targetGrade,
+          targetLevel: isLevel(item.targetLevel) ? item.targetLevel : 5,
+        });
+      }
+      plans.push({
+        id: p.id,
+        name: p.name,
+        ...(typeof p.family === 'string' && p.family ? { family: p.family } : {}),
+        items: [...itemByEquipment.values()],
+        createdAt: isValidDateString(p.createdAt) ? p.createdAt : raw.lastModifiedAt,
+        updatedAt: isValidDateString(p.updatedAt) ? p.updatedAt : raw.lastModifiedAt,
+      });
+    }
+  }
   const data: UserData = {
     schemaVersion: 1,
     inventory,
     recentEquipment: recent.slice(0, RECENT_LIMIT),
+    plans,
     lastModifiedAt: raw.lastModifiedAt,
   };
   return {
@@ -152,6 +294,7 @@ export function validateImport(raw: unknown): ImportResult {
     summary: {
       inventoryCount: Object.keys(inventory).length,
       recentCount: data.recentEquipment.length,
+      planCount: plans.length,
       lastModifiedAt: data.lastModifiedAt,
     },
   };

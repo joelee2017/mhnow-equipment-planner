@@ -28,12 +28,12 @@ body {
 
 .app-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .app-header .banner-error { flex-basis: 100%; margin: 0; }
-.app-header h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.02em; white-space: nowrap; }
+.app-header h1 { margin: 0; font-size: 0.98rem; letter-spacing: 0.02em; white-space: nowrap; }
 .subtitle { display: none; }
 
 .tabs { display: flex; gap: 6px; flex: 1; min-width: 0; }
 .tab {
-  flex: 1; min-width: 0; min-height: 40px; padding: 6px 4px; font-size: 0.95rem; border-radius: 10px; white-space: nowrap;
+  flex: 1; min-width: 0; min-height: 40px; padding: 6px 2px; font-size: 0.88rem; border-radius: 10px; white-space: nowrap;
   border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer;
 }
 .tab.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -322,6 +322,82 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .inv-line .qty-compact .qty-input { height: 36px; }
+
+/* 計畫分頁：列表小磚、詳情項目列、彙總沿用需求小磚 */
+.plan-list-head {
+  display: flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 40px;
+}
+.plan-list-title { flex: 1; min-width: 0; font-weight: 700; }
+.plan-create {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; padding: 8px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+}
+.plan-create input[type="text"] {
+  flex: 1.4 1 0; min-width: 0; min-height: 40px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--bg); font-size: 0.92rem;
+}
+.plan-create select {
+  flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 4px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--bg); font-size: 0.92rem;
+}
+.plan-create-hint { flex-basis: 100%; margin: 0; font-size: 0.8rem; }
+.plan-list {
+  list-style: none; margin: 6px 0 0; padding: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+}
+.plan-list > li { min-width: 0; }
+.plan-tile {
+  width: 100%; height: 100%; min-height: 68px; text-align: left; padding: 7px 9px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--ink); cursor: pointer; display: flex; flex-direction: column; gap: 1px; line-height: 1.35;
+}
+.plan-tile-name {
+  font-weight: 700; font-size: 0.95rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plan-tile-status { font-size: 0.82rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.plan-detail-meta { flex: 1; min-width: 0; color: var(--muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-detail-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; }
+.plan-detail-name { flex: 1; min-width: 0; margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.plan-rename { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.plan-rename input[type="text"] {
+  flex: 1; min-width: 0; min-height: 38px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface);
+}
+.zero-btn.danger { background: var(--lack); border-color: var(--lack); color: #fff; }
+.plan-items { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.plan-item {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px 8px;
+}
+.plan-item-head { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+.plan-item-name {
+  flex: 1; min-width: 0; font-weight: 600; font-size: 0.92rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plan-item .zero-btn { flex: none; }
+.plan-item-incomplete { margin: 2px 0 4px; font-size: 0.82rem; }
+.plan-aggregate { margin-top: 8px; }
+.plan-aggregate-title { margin: 0 0 2px; font-size: 0.95rem; }
+.req-breakdown { flex-basis: 100%; color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+
+/* 加入計畫（裝備詳情）與加入裝備（計畫詳情） */
+.add-to-plan { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.add-to-plan-btn {
+  min-height: 38px; padding: 6px 14px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font-weight: 700;
+}
+.plan-notice { color: var(--ok); font-size: 0.88rem; font-weight: 600; }
+.add-to-plan-panel {
+  flex-basis: 100%; display: flex; flex-direction: column; gap: 5px;
+  padding: 8px; background: var(--bg); border: 1px dashed var(--gold); border-radius: 12px;
+}
+.plan-pick-btn {
+  min-height: 44px; text-align: left; padding: 6px 10px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  display: flex; flex-direction: column; gap: 0; line-height: 1.35; font-weight: 600;
+}
+.plan-pick-btn.new { border-color: var(--accent); color: var(--accent); }
+.picker-section-label { margin: 8px 0 4px; font-weight: 700; font-size: 0.88rem; color: var(--muted); }
 
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .import-confirm { border: 1px dashed var(--gold); border-radius: 12px; padding: 12px; margin-top: 12px; }

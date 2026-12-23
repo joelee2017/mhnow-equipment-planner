@@ -1,4 +1,4 @@
-import type { Catalog, Equipment, GradeLevel, InventoryEntry } from './types';
+import type { Catalog, Equipment, GradeLevel, InventoryEntry, PlanItem } from './types';
 
 export const ZENNY_ID = 'zenny';
 
@@ -53,6 +53,51 @@ export function getRequirement(
     .map(([materialId, quantity]) => ({ materialId, quantity }))
     .sort((a, b) => (order.get(a.materialId) ?? 999) - (order.get(b.materialId) ?? 999));
   return { status: 'ok', items };
+}
+
+export interface AggregateResult {
+  /** 所有可計算裝備的素材總需求加總（ZENNY 在最後） */
+  items: { materialId: string; quantity: number }[];
+  /** 每種素材由哪幾件裝備各需要多少（展開明細用） */
+  breakdown: Record<string, { equipmentId: string; quantity: number }[]>;
+  /** 資料未齊／階級不合法而未計入彙總的裝備（呼叫端必須提示，不可假裝已包含） */
+  skipped: { equipmentId: string; reason: string }[];
+}
+
+/**
+ * 多件裝備需求彙總：逐件 getRequirement 後同素材加總。
+ * 缺口判斷交給 evaluateRequirement 對彙總結果做一次，共用庫存只扣一次。
+ */
+export function aggregateRequirements(catalog: Catalog, items: PlanItem[]): AggregateResult {
+  const totals = new Map<string, number>();
+  const breakdown: AggregateResult['breakdown'] = {};
+  const skipped: AggregateResult['skipped'] = [];
+  for (const item of items) {
+    const equipment = catalog.equipment.find((e) => e.id === item.equipmentId);
+    if (!equipment) {
+      skipped.push({ equipmentId: item.equipmentId, reason: '裝備不在目前資料中' });
+      continue;
+    }
+    const req = getRequirement(
+      catalog,
+      equipment,
+      item.currentGrade === null ? null : { grade: item.currentGrade, level: item.currentLevel ?? 5 },
+      { grade: item.targetGrade, level: item.targetLevel },
+    );
+    if (req.status !== 'ok') {
+      skipped.push({ equipmentId: item.equipmentId, reason: req.reason });
+      continue;
+    }
+    for (const r of req.items) {
+      totals.set(r.materialId, (totals.get(r.materialId) ?? 0) + r.quantity);
+      (breakdown[r.materialId] ??= []).push({ equipmentId: item.equipmentId, quantity: r.quantity });
+    }
+  }
+  const order = new Map(catalog.materials.map((m, i) => [m.id, i]));
+  const aggregated = [...totals.entries()]
+    .map(([materialId, quantity]) => ({ materialId, quantity }))
+    .sort((a, b) => (order.get(a.materialId) ?? 999) - (order.get(b.materialId) ?? 999));
+  return { items: aggregated, breakdown, skipped };
 }
 
 export interface RequirementRow {

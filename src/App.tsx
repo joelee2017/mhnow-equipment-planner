@@ -1,21 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { catalog } from './data/catalog';
-import { evaluateRequirement, getRequirement, ZENNY_ID } from './domain/calc';
+import {
+  aggregateRequirements,
+  evaluateRequirement,
+  getRequirement,
+  ZENNY_ID,
+  type RequirementRow,
+  type Verdict,
+} from './domain/calc';
 import {
   addRecent,
   clearInventoryEntry,
+  createPlan,
+  deletePlan,
   groupInventoryStats,
   parseImportText,
   registerMissingAsZero,
+  removePlanItem,
+  renamePlan,
   setInventoryQuantity,
+  upsertPlanItem,
   type ImportResult,
 } from './domain/userData';
-import type { Equipment, UserData } from './domain/types';
+import type { Equipment, Plan, PlanItem, RecentEntry, UserData } from './domain/types';
 import { loadUserData, saveUserData } from './storage';
 import { QuantityInput } from './components/QuantityInput';
 
 const materialById = new Map(catalog.materials.map((m) => [m.id, m]));
+const equipmentById = new Map(catalog.equipment.map((e) => [e.id, e]));
 const categories = [...new Set(catalog.materials.map((m) => m.category))];
+const allFamilies = [...new Set(catalog.equipment.map((e) => e.family))];
 
 /** 階層選擇器預算：kind → 家族清單（件數、是否全數資料未齊），家族順序依 catalog */
 type PickerKind = Equipment['kind'];
@@ -55,8 +69,15 @@ const fmtGroupTime = (iso: string) => {
 /** 展開明細用：YYYY/MM/DD HH:mm */
 const fmtFullTime = (iso: string) => `${new Date(iso).getFullYear()}/${fmtGroupTime(iso)}`;
 
-type Page = 'planner' | 'inventory';
+type Page = 'planner' | 'plans' | 'inventory';
 type SortMode = 'default' | 'rarity-asc' | 'rarity-desc' | 'qty-asc' | 'qty-desc' | 'unregistered-first';
+
+interface PageProps {
+  data: UserData;
+  apply: (next: UserData) => boolean;
+  commitQuantity: (materialId: string, quantity: number) => boolean;
+  clearQuantity: (materialId: string) => boolean;
+}
 
 export default function App() {
   const [page, setPage] = useState<Page>('planner');
@@ -84,6 +105,9 @@ export default function App() {
           <button type="button" className={page === 'planner' ? 'tab active' : 'tab'} onClick={() => setPage('planner')}>
             裝備規劃
           </button>
+          <button type="button" className={page === 'plans' ? 'tab active' : 'tab'} onClick={() => setPage('plans')}>
+            計畫
+          </button>
           <button type="button" className={page === 'inventory' ? 'tab active' : 'tab'} onClick={() => setPage('inventory')}>
             素材倉庫
           </button>
@@ -96,9 +120,13 @@ export default function App() {
       </header>
 
       <main>
-        {page === 'planner' ? (
+        {page === 'planner' && (
           <PlannerPage data={data} apply={apply} commitQuantity={commitQuantity} clearQuantity={clearQuantity} />
-        ) : (
+        )}
+        {page === 'plans' && (
+          <PlansPage data={data} apply={apply} commitQuantity={commitQuantity} clearQuantity={clearQuantity} />
+        )}
+        {page === 'inventory' && (
           <InventoryPage data={data} commitQuantity={commitQuantity} clearQuantity={clearQuantity} />
         )}
         <SettingsSection data={data} apply={apply} />
@@ -110,95 +138,504 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-11</p>
+        <p>App 版本 2026.12.23-12</p>
       </footer>
     </div>
   );
 }
 
-/* ---------------- 裝備規劃頁 ---------------- */
+/* ---------------- 階層裝備選擇器（規劃頁與計畫共用） ---------------- */
 
-interface PageProps {
-  data: UserData;
-  apply: (next: UserData) => boolean;
-  commitQuantity: (materialId: string, quantity: number) => boolean;
-  clearQuantity: (materialId: string) => boolean;
+interface EquipmentPickerProps {
+  onChoose: (eq: Equipment) => void;
+  /** 綁定魔物：直接進該家族武防種類層，可返回換家族 */
+  boundFamily?: string | null;
+  /** 重新展開時回到此裝備的種類層 */
+  initialEquipment?: Equipment | null;
+  /** 近期瀏覽（規劃頁第一層顯示） */
+  recent?: {
+    entries: RecentEntry[];
+    selectedId: string | null;
+    onChoose: (entry: RecentEntry) => void;
+  };
 }
 
-function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
+function EquipmentPicker({ onChoose, boundFamily, initialEquipment, recent }: EquipmentPickerProps) {
   const [search, setSearch] = useState('');
   const [familySearch, setFamilySearch] = useState('');
-  const [pickerStep, setPickerStep] = useState<'kind' | 'family' | 'slot'>('kind');
-  const [pickerKind, setPickerKind] = useState<PickerKind | null>(null);
-  const [pickerFamily, setPickerFamily] = useState<string | null>(null);
+  const [bound, setBound] = useState<string | null>(boundFamily ?? null);
+  const [step, setStep] = useState<'kind' | 'family' | 'slot' | 'bound'>(
+    boundFamily ? 'bound' : initialEquipment ? 'slot' : 'kind',
+  );
+  const [kind, setKind] = useState<PickerKind | null>(initialEquipment?.kind ?? null);
+  const [family, setFamily] = useState<string | null>(initialEquipment?.family ?? null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+
+  const scrollTop = () =>
+    requestAnimationFrame(() => pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  const goKind = () => {
+    setStep('kind');
+    setKind(null);
+    setFamily(null);
+    setBound(null);
+    setFamilySearch('');
+    scrollTop();
+  };
+  const goFamily = (k: PickerKind) => {
+    setKind(k);
+    setFamily(null);
+    setFamilySearch('');
+    setStep('family');
+    scrollTop();
+  };
+  const goSlot = (f: string) => {
+    setFamily(f);
+    setStep('slot');
+    scrollTop();
+  };
+
+  const searchResults = search
+    ? catalog.equipment.filter((e) => e.name.includes(search) || e.family.includes(search) || e.slot.includes(search))
+    : [];
+  const familyTiles = kind
+    ? familiesByKind[kind].filter((f) => !familySearch || f.family.includes(familySearch))
+    : [];
+  const slotTiles =
+    kind && family ? catalog.equipment.filter((e) => e.kind === kind && e.family === family) : [];
+
+  const equipmentTile = (eq: Equipment, primary: 'name' | 'slot') => (
+    <li key={eq.id}>
+      <button type="button" className="equipment slot-tile" onClick={() => onChoose(eq)}>
+        <span className="equipment-name">{primary === 'slot' ? eq.slot : eq.name}</span>
+        <span className="equipment-meta">
+          {primary === 'slot' ? eq.name : `${eq.family} · ${kindLabel(eq.kind)} · ${eq.slot}`}
+          {eq.templateId === null && <span className="badge-warn">資料未齊</span>}
+        </span>
+      </button>
+    </li>
+  );
+
+  return (
+    <div ref={pickerRef} className="equipment-picker">
+      {step === 'kind' && (
+        <>
+          {recent && recent.entries.length > 0 && (
+            <div className="recent">
+              <div className="chip-row chip-scroll" aria-label="近期瀏覽">
+                <span className="chip-scroll-label">近期</span>
+                {recent.entries.map((r) => {
+                  const eq = equipmentById.get(r.equipmentId);
+                  if (!eq) return null;
+                  return (
+                    <button
+                      key={r.equipmentId}
+                      type="button"
+                      className={eq.id === recent.selectedId ? 'chip active' : 'chip'}
+                      aria-pressed={eq.id === recent.selectedId}
+                      onClick={() => recent.onChoose(r)}
+                    >
+                      {eq.name}（{r.currentGrade === null ? '未製作' : `G${r.currentGrade} Lv${r.currentLevel ?? 5}`} → G{r.targetGrade} Lv{r.targetLevel ?? 5}）
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          <div className="picker-search">
+            <input
+              type="search"
+              placeholder="搜尋裝備名／魔物／種類（捷徑）"
+              aria-label="搜尋裝備"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          {search ? (
+            <>
+              <ul className="equipment-list">
+                {searchResults.slice(0, 30).map((eq) => equipmentTile(eq, 'name'))}
+                {searchResults.length === 0 && (
+                  <li className="empty">沒有符合的裝備（尚未收錄的裝備不會出現在這裡）</li>
+                )}
+              </ul>
+              {searchResults.length > 30 && (
+                <p className="hint">共 {searchResults.length} 件，先顯示前 30 件；多打幾個字縮小範圍。</p>
+              )}
+            </>
+          ) : (
+            <div className="kind-grid">
+              {(['weapon', 'armor'] as const).map((k) => (
+                <button key={k} type="button" className="kind-tile" onClick={() => goFamily(k)}>
+                  <span className="kind-tile-name">{kindLabel(k)}</span>
+                  <span className="equipment-meta">
+                    {familiesByKind[k].length} 個家族 · {kindCounts[k]} 件
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {step === 'bound' && bound && (
+        <>
+          <div className="picker-nav">
+            <button type="button" className="back-btn" onClick={goKind} aria-label="選其他魔物">
+              ← 其他魔物
+            </button>
+            <nav className="breadcrumb" aria-label="選擇路徑">
+              <span className="crumb current">{bound}</span>
+              <span className="crumb-sep">›</span>
+              <span className="crumb-hint">選武防種類</span>
+            </nav>
+          </div>
+          {(['weapon', 'armor'] as const).map((k) => {
+            const tiles = catalog.equipment.filter((e) => e.family === bound && e.kind === k);
+            if (tiles.length === 0) return null;
+            return (
+              <div key={k}>
+                <p className="picker-section-label">{kindLabel(k)}</p>
+                <ul className="equipment-list">{tiles.map((eq) => equipmentTile(eq, 'slot'))}</ul>
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {step === 'family' && kind && (
+        <>
+          <div className="picker-nav">
+            <button type="button" className="back-btn" onClick={goKind} aria-label="返回上一層">
+              ← 返回
+            </button>
+            <nav className="breadcrumb" aria-label="選擇路徑">
+              <button type="button" className="crumb" onClick={goKind}>全部</button>
+              <span className="crumb-sep">›</span>
+              <span className="crumb current">{kindLabel(kind)}</span>
+              <span className="crumb-sep">›</span>
+              <span className="crumb-hint">選魔物</span>
+            </nav>
+          </div>
+          <div className="picker-search">
+            <input
+              type="search"
+              placeholder="搜尋魔物名快速定位"
+              aria-label="搜尋魔物"
+              value={familySearch}
+              onChange={(e) => setFamilySearch(e.target.value)}
+            />
+          </div>
+          <ul className="family-grid">
+            {familyTiles.map((f) => (
+              <li key={f.family}>
+                <button type="button" className="family-tile" onClick={() => goSlot(f.family)}>
+                  <span className="family-tile-name">{f.family}</span>
+                  <span className="equipment-meta">
+                    {f.count} 件
+                    {f.incomplete && <span className="badge-warn">資料未齊</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+            {familyTiles.length === 0 && <li className="empty">沒有符合的魔物</li>}
+          </ul>
+        </>
+      )}
+
+      {step === 'slot' && kind && family && (
+        <>
+          <div className="picker-nav">
+            <button type="button" className="back-btn" onClick={() => goFamily(kind)} aria-label="返回上一層">
+              ← 返回
+            </button>
+            <nav className="breadcrumb" aria-label="選擇路徑">
+              <button type="button" className="crumb" onClick={goKind}>全部</button>
+              <span className="crumb-sep">›</span>
+              <button type="button" className="crumb" onClick={() => goFamily(kind)}>
+                {kindLabel(kind)}
+              </button>
+              <span className="crumb-sep">›</span>
+              <span className="crumb current">{family}</span>
+            </nav>
+          </div>
+          <ul className="equipment-list">{slotTiles.map((eq) => equipmentTile(eq, 'slot'))}</ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- 共用：階級選單與需求小磚 ---------------- */
+
+interface GradeSelectsProps {
+  equipment: Equipment;
+  currentGrade: number | null;
+  currentLevel: number | null;
+  targetGrade: number;
+  targetLevel: number;
+  onChange: (current: number | null, curLevel: number | null, target: number, tgtLevel: number) => void;
+}
+
+function GradeSelects({ equipment, currentGrade, currentLevel, targetGrade, targetLevel, onChange }: GradeSelectsProps) {
+  const gradeOptions =
+    equipment.minGrade !== null
+      ? Array.from({ length: equipment.maxGrade - equipment.minGrade + 1 }, (_, i) => equipment.minGrade! + i)
+      : [];
+  const emit = (current: number | null, curLevel: number | null, target: number, tgtLevel: number) => {
+    // 目標不得低於目前：自動把目標拉到目前位置
+    const pos = (g: number, l: number) => g * 5 + (l - 1);
+    if (current !== null && pos(target, tgtLevel) < pos(current, curLevel ?? 5)) {
+      target = current;
+      tgtLevel = curLevel ?? 5;
+    }
+    onChange(current, current === null ? null : (curLevel ?? 5), target, tgtLevel);
+  };
+  return (
+    <div className="grade-selects">
+      <span className="grade-label">目前</span>
+      <select
+        aria-label="目前階級"
+        value={currentGrade === null ? 'unmade' : String(currentGrade)}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === 'unmade') emit(null, null, targetGrade, targetLevel);
+          else emit(Number(v), currentLevel ?? 5, targetGrade, targetLevel);
+        }}
+      >
+        <option value="unmade">未製作</option>
+        {gradeOptions.map((g) => (
+          <option key={g} value={g}>G{g}</option>
+        ))}
+      </select>
+      <select
+        aria-label="目前等級"
+        className="level-select"
+        disabled={currentGrade === null}
+        value={currentLevel ?? 5}
+        onChange={(e) => emit(currentGrade, Number(e.target.value), targetGrade, targetLevel)}
+      >
+        {[1, 2, 3, 4, 5].map((l) => (
+          <option key={l} value={l}>Lv{l}</option>
+        ))}
+      </select>
+      <span aria-hidden="true">→</span>
+      <span className="grade-label">目標</span>
+      <select
+        aria-label="目標階級"
+        value={targetGrade}
+        onChange={(e) => emit(currentGrade, currentLevel, Number(e.target.value), targetLevel)}
+      >
+        {gradeOptions.map((g) => (
+          <option key={g} value={g}>G{g}</option>
+        ))}
+      </select>
+      <select
+        aria-label="目標等級"
+        className="level-select"
+        value={targetLevel}
+        onChange={(e) => emit(currentGrade, currentLevel, targetGrade, Number(e.target.value))}
+      >
+        {[1, 2, 3, 4, 5].map((l) => (
+          <option key={l} value={l}>Lv{l}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+interface RequirementTilesProps {
+  rows: RequirementRow[];
+  verdict: Verdict;
+  commitQuantity: (materialId: string, quantity: number) => boolean;
+  clearQuantity: (materialId: string) => boolean;
+  onRegisterZero: (materialIds: string[]) => void;
+  /** 計畫彙總：每種素材的各裝備需求明細（展開磚顯示） */
+  breakdown?: Record<string, { equipmentId: string; quantity: number }[]>;
+  hint?: string;
+}
+
+/** 摘要條＋未達標篩選＋兩欄小磚；規劃頁單件與計畫彙總共用，庫存只扣一次 */
+function RequirementTiles({ rows, verdict, commitQuantity, clearQuantity, onRegisterZero, breakdown, hint }: RequirementTilesProps) {
+  const [reqFilter, setReqFilter] = useState<'pending' | 'all' | 'insufficient' | 'unknown' | 'sufficient'>('pending');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [confirmZero, setConfirmZero] = useState(false);
+
+  const countBy = (s: string) => rows.filter((r) => r.status === s).length;
+  const pendingCount = countBy('insufficient') + countBy('unknown');
+  const visibleRows = rows.filter((r) =>
+    reqFilter === 'all' ? true : reqFilter === 'pending' ? r.status !== 'sufficient' : r.status === reqFilter,
+  );
+  const materialRows = rows.filter((r) => r.materialId !== ZENNY_ID);
+  const lackKinds = materialRows.filter((r) => r.status === 'insufficient').length;
+  const unknownKinds = materialRows.filter((r) => r.status === 'unknown').length;
+  const zennyRow = rows.find((r) => r.materialId === ZENNY_ID);
+  const unknownIds = rows.filter((r) => r.status === 'unknown').map((r) => r.materialId);
+
+  return (
+    <>
+      <div className={`req-summary verdict-${verdict}`} aria-live="polite">
+        <span className="req-summary-main">
+          {verdict === 'sufficient' && '素材足夠，可以升級'}
+          {verdict === 'insufficient' && `素材不足 · 缺 ${lackKinds} 種`}
+          {verdict === 'unknown' && `待確認 ${unknownKinds} 種${lackKinds > 0 ? ` · 缺 ${lackKinds} 種` : ''}`}
+          {zennyRow && (
+            <>
+              {' · Z '}
+              {zennyRow.status === 'sufficient' && '足夠'}
+              {zennyRow.status === 'insufficient' && `差 ${zennyRow.shortage?.toLocaleString()}`}
+              {zennyRow.status === 'unknown' && `待確認（需 ${zennyRow.required.toLocaleString()}）`}
+            </>
+          )}
+        </span>
+        {unknownIds.length > 0 &&
+          (confirmZero ? (
+            <span className="zero-confirm">
+              <button
+                type="button"
+                className="zero-btn confirm"
+                onClick={() => {
+                  onRegisterZero(unknownIds);
+                  setConfirmZero(false);
+                }}
+              >
+                確認登記 {unknownIds.length} 種為 0
+              </button>
+              <button type="button" className="zero-btn" onClick={() => setConfirmZero(false)}>
+                取消
+              </button>
+            </span>
+          ) : (
+            <button type="button" className="zero-btn" aria-label="全部登記為 0" onClick={() => setConfirmZero(true)}>
+              登記為 0
+            </button>
+          ))}
+      </div>
+
+      <div className="chip-row chip-scroll req-filter" role="group" aria-label="素材篩選">
+        {(
+          [
+            ['pending', `未達標 ${pendingCount}`],
+            ['all', `全部 ${rows.length}`],
+            ['insufficient', `不足 ${countBy('insufficient')}`],
+            ['unknown', `待確認 ${countBy('unknown')}`],
+            ['sufficient', `已達標 ${countBy('sufficient')}`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={reqFilter === key ? 'chip active' : 'chip'}
+            aria-pressed={reqFilter === key}
+            onClick={() => setReqFilter(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {visibleRows.length === 0 ? (
+        <p className="empty">{reqFilter === 'pending' ? '全部達標，沒有未達標素材。' : '此篩選下沒有素材。'}</p>
+      ) : (
+        <ul className="req-list">
+          {visibleRows.map((row) => {
+            const mat = materialById.get(row.materialId);
+            const name = mat?.name ?? row.materialId;
+            const expanded = expandedId === row.materialId;
+            const parts = breakdown?.[row.materialId];
+            return (
+              <li key={row.materialId} className={expanded ? 'req-tile expanded' : 'req-tile'}>
+                <button
+                  type="button"
+                  className="req-name-btn"
+                  aria-expanded={expanded}
+                  aria-label={`${name}，需求 ${row.required}，${expanded ? '收合' : '展開'}明細與快速增減`}
+                  title={name}
+                  onClick={() => setExpandedId(expanded ? null : row.materialId)}
+                >
+                  <span className="req-name">{name}</span>
+                  <span className="req-chevron" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+                </button>
+                <div className="req-line">
+                  <span className={`req-short status ${row.status === 'sufficient' ? 'ok' : row.status === 'insufficient' ? 'lack' : 'unknown'}`}>
+                    {row.status === 'sufficient' && '達標'}
+                    {row.status === 'insufficient' && `缺 ${row.shortage?.toLocaleString()}`}
+                    {row.status === 'unknown' && '待確認'}
+                  </span>
+                  <QuantityInput
+                    compact
+                    label={name}
+                    value={row.owned}
+                    onCommit={(q) => commitQuantity(row.materialId, q)}
+                    onClear={() => clearQuantity(row.materialId)}
+                  />
+                </div>
+                {expanded && (
+                  <div className="req-edit">
+                    <span className="req-edit-detail">
+                      {name} · 需求 {row.required.toLocaleString()} · 持有{' '}
+                      {row.owned === undefined ? '未設定' : row.owned.toLocaleString()} ·{' '}
+                      {row.status === 'sufficient' && '達標'}
+                      {row.status === 'insufficient' && `尚缺 ${row.shortage?.toLocaleString()}`}
+                      {row.status === 'unknown' && '待確認'}
+                    </span>
+                    {parts && parts.length > 0 && (
+                      <span className="req-breakdown">
+                        {parts
+                          .map((p) => `${equipmentById.get(p.equipmentId)?.name ?? p.equipmentId} ×${p.quantity.toLocaleString()}`)
+                          .join(' · ')}
+                      </span>
+                    )}
+                    <span className="req-edit-label">持有量</span>
+                    <QuantityInput
+                      label={name}
+                      value={row.owned}
+                      onCommit={(q) => commitQuantity(row.materialId, q)}
+                      onClear={() => clearQuantity(row.materialId)}
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {hint && <p className="hint req-hint">{hint}</p>}
+    </>
+  );
+}
+
+/* ---------------- 裝備規劃頁 ---------------- */
+
+function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [currentGrade, setCurrentGrade] = useState<number | null>(null);
   const [currentLevel, setCurrentLevel] = useState<number | null>(null);
   const [targetGrade, setTargetGrade] = useState(10);
   const [targetLevel, setTargetLevel] = useState(5);
   const [pickerOpen, setPickerOpen] = useState(true);
-  const [reqFilter, setReqFilter] = useState<'pending' | 'all' | 'insufficient' | 'unknown' | 'sufficient'>('pending');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [confirmZero, setConfirmZero] = useState(false);
+  const [pickerKey, setPickerKey] = useState(0);
   const detailRef = useRef<HTMLDivElement>(null);
-  const pickerRef = useRef<HTMLDivElement>(null);
   const pendingScrollRef = useRef(false);
 
-  const searchResults = search
-    ? catalog.equipment.filter(
-        (e) => e.name.includes(search) || e.family.includes(search) || e.slot.includes(search),
-      )
-    : [];
-  const familyTiles = pickerKind
-    ? familiesByKind[pickerKind].filter((f) => !familySearch || f.family.includes(familySearch))
-    : [];
-  const slotTiles =
-    pickerKind && pickerFamily
-      ? catalog.equipment.filter((e) => e.kind === pickerKind && e.family === pickerFamily)
-      : [];
-  const selected = catalog.equipment.find((e) => e.id === selectedId) ?? null;
+  const selected = equipmentById.get(selectedId ?? '') ?? null;
 
-  const scrollPickerTop = () =>
-    requestAnimationFrame(() =>
-      pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-    );
-  const goKind = () => {
-    setPickerStep('kind');
-    setPickerKind(null);
-    setPickerFamily(null);
-    setFamilySearch('');
-    scrollPickerTop();
-  };
-  const goFamily = (kind: PickerKind) => {
-    setPickerKind(kind);
-    setPickerFamily(null);
-    setFamilySearch('');
-    setPickerStep('family');
-    scrollPickerTop();
-  };
-  const goSlot = (family: string) => {
-    setPickerFamily(family);
-    setPickerStep('slot');
-    scrollPickerTop();
-  };
-
-  const choose = (
-    eq: Equipment,
-    current: number | null,
-    curLevel: number | null,
-    target: number,
-    tgtLevel: number,
-  ) => {
+  const choose = (eq: Equipment, current: number | null, curLevel: number | null, target: number, tgtLevel: number) => {
     setSelectedId(eq.id);
     setCurrentGrade(current);
     setCurrentLevel(current === null ? null : (curLevel ?? 5));
     setTargetGrade(target);
     setTargetLevel(tgtLevel);
     setPickerOpen(false);
-    setExpandedId(null);
-    setConfirmZero(false);
     pendingScrollRef.current = true;
-    apply(addRecent(data, { equipmentId: eq.id, currentGrade: current, currentLevel: current === null ? null : (curLevel ?? 5), targetGrade: target, targetLevel: tgtLevel }));
+    apply(
+      addRecent(data, {
+        equipmentId: eq.id,
+        currentGrade: current,
+        currentLevel: current === null ? null : (curLevel ?? 5),
+        targetGrade: target,
+        targetLevel: tgtLevel,
+      }),
+    );
     // 已選同一件時 state 可能不變、effect 不觸發，直接捲動確保有回饋
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -218,35 +655,12 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
   }, [selectedId, pickerOpen, currentGrade, currentLevel, targetGrade, targetLevel]);
 
   const reopenPicker = () => {
-    // 回到已選裝備的種類層（同家族換種類最快），麵包屑可一鍵跳回上層或首頁
-    if (selected) {
-      setPickerKind(selected.kind);
-      setPickerFamily(selected.family);
-      setPickerStep('slot');
-    } else {
-      setPickerStep('kind');
-      setPickerKind(null);
-      setPickerFamily(null);
-    }
-    setSearch('');
-    setFamilySearch('');
+    setPickerKey((k) => k + 1);
     setPickerOpen(true);
-    scrollPickerTop();
   };
 
-  const changeGrades = (
-    current: number | null,
-    curLevel: number | null,
-    target: number,
-    tgtLevel: number,
-  ) => {
+  const changeGrades = (current: number | null, curLevel: number | null, target: number, tgtLevel: number) => {
     if (!selected) return;
-    // 目標不得低於目前：自動把目標拉到目前位置
-    const pos = (g: number, l: number) => g * 5 + (l - 1);
-    if (current !== null && pos(target, tgtLevel) < pos(current, curLevel ?? 5)) {
-      target = current;
-      tgtLevel = curLevel ?? 5;
-    }
     setCurrentGrade(current);
     setCurrentLevel(current === null ? null : (curLevel ?? 5));
     setTargetGrade(target);
@@ -272,53 +686,14 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
     : null;
   const evaluation = requirement ? evaluateRequirement(requirement, data.inventory) : null;
 
-  const rows = evaluation?.rows ?? [];
-  const countBy = (s: string) => rows.filter((r) => r.status === s).length;
-  const pendingCount = countBy('insufficient') + countBy('unknown');
-  const visibleRows = rows.filter((r) =>
-    reqFilter === 'all' ? true : reqFilter === 'pending' ? r.status !== 'sufficient' : r.status === reqFilter,
-  );
-  const materialRows = rows.filter((r) => r.materialId !== ZENNY_ID);
-  const lackKinds = materialRows.filter((r) => r.status === 'insufficient').length;
-  const unknownKinds = materialRows.filter((r) => r.status === 'unknown').length;
-  const zennyRow = rows.find((r) => r.materialId === ZENNY_ID);
-  const unknownIds = rows.filter((r) => r.status === 'unknown').map((r) => r.materialId);
-
-  const gradeOptions = selected && selected.minGrade !== null
-    ? Array.from({ length: selected.maxGrade - selected.minGrade + 1 }, (_, i) => selected.minGrade! + i)
-    : [];
-
   return (
     <section aria-label="裝備規劃">
-      {data.recentEquipment.length > 0 && (!selected || pickerOpen) && pickerStep === 'kind' && (
-        <div className="recent">
-          <div className="chip-row chip-scroll" aria-label="近期瀏覽">
-            <span className="chip-scroll-label">近期</span>
-            {data.recentEquipment.map((r) => {
-              const eq = catalog.equipment.find((e) => e.id === r.equipmentId);
-              if (!eq) return null;
-              return (
-                <button
-                  key={r.equipmentId}
-                  type="button"
-                  className={eq.id === selectedId ? 'chip active' : 'chip'}
-                  aria-pressed={eq.id === selectedId}
-                  onClick={() => choose(eq, r.currentGrade, r.currentLevel ?? 5, r.targetGrade, r.targetLevel ?? 5)}
-                >
-                  {eq.name}（{r.currentGrade === null ? '未製作' : `G${r.currentGrade} Lv${r.currentLevel ?? 5}`} → G{r.targetGrade} Lv{r.targetLevel ?? 5}）
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {selected && !pickerOpen ? (
         <div className="selected-summary">
           <span className="selected-summary-name">
             {selected.name}{' '}
             <span className="equipment-meta">
-              {selected.family} · {selected.kind === 'weapon' ? '武器' : '防具'} · {selected.slot}
+              {selected.family} · {kindLabel(selected.kind)} · {selected.slot}
             </span>
           </span>
           <button type="button" className="change-equipment" onClick={reopenPicker}>
@@ -326,140 +701,19 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
           </button>
         </div>
       ) : (
-      <div ref={pickerRef} className="equipment-picker">
-        {pickerStep === 'kind' && (
-          <>
-            <div className="picker-search">
-              <input
-                type="search"
-                placeholder="搜尋裝備名／魔物／種類（捷徑）"
-                aria-label="搜尋裝備"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            {search ? (
-              <>
-                <ul className="equipment-list">
-                  {searchResults.slice(0, 30).map((eq) => (
-                    <li key={eq.id}>
-                      <button
-                        type="button"
-                        className={eq.id === selectedId ? 'equipment active' : 'equipment'}
-                        onClick={() => choose(eq, null, null, eq.maxGrade, 5)}
-                      >
-                        <span className="equipment-name">{eq.name}</span>
-                        <span className="equipment-meta">
-                          {eq.family} · {kindLabel(eq.kind)} · {eq.slot}
-                          {eq.templateId === null && <span className="badge-warn">資料未齊</span>}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                  {searchResults.length === 0 && (
-                    <li className="empty">沒有符合的裝備（尚未收錄的裝備不會出現在這裡）</li>
-                  )}
-                </ul>
-                {searchResults.length > 30 && (
-                  <p className="hint">共 {searchResults.length} 件，先顯示前 30 件；多打幾個字縮小範圍。</p>
-                )}
-              </>
-            ) : (
-              <div className="kind-grid">
-                {(['weapon', 'armor'] as const).map((kind) => (
-                  <button key={kind} type="button" className="kind-tile" onClick={() => goFamily(kind)}>
-                    <span className="kind-tile-name">{kindLabel(kind)}</span>
-                    <span className="equipment-meta">
-                      {familiesByKind[kind].length} 個家族 · {kindCounts[kind]} 件
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-
-        {pickerStep === 'family' && pickerKind && (
-          <>
-            <div className="picker-nav">
-              <button type="button" className="back-btn" onClick={goKind} aria-label="返回上一層">
-                ← 返回
-              </button>
-              <nav className="breadcrumb" aria-label="選擇路徑">
-                <button type="button" className="crumb" onClick={goKind}>全部</button>
-                <span className="crumb-sep">›</span>
-                <span className="crumb current">{kindLabel(pickerKind)}</span>
-                <span className="crumb-sep">›</span>
-                <span className="crumb-hint">選魔物</span>
-              </nav>
-            </div>
-            <div className="picker-search">
-              <input
-                type="search"
-                placeholder="搜尋魔物名快速定位"
-                aria-label="搜尋魔物"
-                value={familySearch}
-                onChange={(e) => setFamilySearch(e.target.value)}
-              />
-            </div>
-            <ul className="family-grid">
-              {familyTiles.map((f) => (
-                <li key={f.family}>
-                  <button type="button" className="family-tile" onClick={() => goSlot(f.family)}>
-                    <span className="family-tile-name">{f.family}</span>
-                    <span className="equipment-meta">
-                      {f.count} 件
-                      {f.incomplete && <span className="badge-warn">資料未齊</span>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {familyTiles.length === 0 && <li className="empty">沒有符合的魔物</li>}
-            </ul>
-          </>
-        )}
-
-        {pickerStep === 'slot' && pickerKind && pickerFamily && (
-          <>
-            <div className="picker-nav">
-              <button
-                type="button"
-                className="back-btn"
-                onClick={() => goFamily(pickerKind)}
-                aria-label="返回上一層"
-              >
-                ← 返回
-              </button>
-              <nav className="breadcrumb" aria-label="選擇路徑">
-                <button type="button" className="crumb" onClick={goKind}>全部</button>
-                <span className="crumb-sep">›</span>
-                <button type="button" className="crumb" onClick={() => goFamily(pickerKind)}>
-                  {kindLabel(pickerKind)}
-                </button>
-                <span className="crumb-sep">›</span>
-                <span className="crumb current">{pickerFamily}</span>
-              </nav>
-            </div>
-            <ul className="equipment-list">
-              {slotTiles.map((eq) => (
-                <li key={eq.id}>
-                  <button
-                    type="button"
-                    className={eq.id === selectedId ? 'equipment slot-tile active' : 'equipment slot-tile'}
-                    onClick={() => choose(eq, null, null, eq.maxGrade, 5)}
-                  >
-                    <span className="equipment-name">{eq.slot}</span>
-                    <span className="equipment-meta">
-                      {eq.name}
-                      {eq.templateId === null && <span className="badge-warn">資料未齊</span>}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
+        <EquipmentPicker
+          key={pickerKey}
+          initialEquipment={selected}
+          recent={{
+            entries: data.recentEquipment,
+            selectedId,
+            onChoose: (r) => {
+              const eq = equipmentById.get(r.equipmentId);
+              if (eq) choose(eq, r.currentGrade, r.currentLevel ?? 5, r.targetGrade, r.targetLevel ?? 5);
+            },
+          }}
+          onChoose={(eq) => choose(eq, null, null, eq.maxGrade, 5)}
+        />
       )}
 
       {selected && (
@@ -467,196 +721,491 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
           {selected.note && <p className="note-warn">{selected.note}</p>}
           {selected.minGrade !== null ? (
             <>
-              <div className="grade-selects">
-                <span className="grade-label">目前</span>
-                <select aria-label="目前階級"
-                  value={currentGrade === null ? 'unmade' : String(currentGrade)}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v === 'unmade') changeGrades(null, null, targetGrade, targetLevel);
-                    else changeGrades(Number(v), currentLevel ?? 5, targetGrade, targetLevel);
-                  }}
-                >
-                  <option value="unmade">未製作</option>
-                  {gradeOptions.map((g) => (
-                    <option key={g} value={g}>G{g}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label="目前等級"
-                  className="level-select"
-                  disabled={currentGrade === null}
-                  value={currentLevel ?? 5}
-                  onChange={(e) => changeGrades(currentGrade, Number(e.target.value), targetGrade, targetLevel)}
-                >
-                  {[1, 2, 3, 4, 5].map((l) => (
-                    <option key={l} value={l}>Lv{l}</option>
-                  ))}
-                </select>
-                <span aria-hidden="true">→</span>
-                <span className="grade-label">目標</span>
-                <select
-                  aria-label="目標階級"
-                  value={targetGrade}
-                  onChange={(e) => changeGrades(currentGrade, currentLevel, Number(e.target.value), targetLevel)}
-                >
-                  {gradeOptions.map((g) => (
-                    <option key={g} value={g}>G{g}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label="目標等級"
-                  className="level-select"
-                  value={targetLevel}
-                  onChange={(e) => changeGrades(currentGrade, currentLevel, targetGrade, Number(e.target.value))}
-                >
-                  {[1, 2, 3, 4, 5].map((l) => (
-                    <option key={l} value={l}>Lv{l}</option>
-                  ))}
-                </select>
-              </div>
+              <GradeSelects
+                equipment={selected}
+                currentGrade={currentGrade}
+                currentLevel={currentLevel}
+                targetGrade={targetGrade}
+                targetLevel={targetLevel}
+                onChange={changeGrades}
+              />
+              <AddToPlan
+                key={selected.id}
+                data={data}
+                apply={apply}
+                equipment={selected}
+                item={{
+                  equipmentId: selected.id,
+                  currentGrade,
+                  currentLevel,
+                  targetGrade,
+                  targetLevel,
+                }}
+              />
               {requirement?.status === 'invalid' && <p className="note-warn">{requirement.reason}</p>}
               {requirement?.status === 'incomplete' && (
                 <p className="note-warn">資料不完整／無法可靠計算，不提供達標判斷。</p>
               )}
               {evaluation?.verdict === 'zero' && <p className="verdict ok">目前與目標相同位置，升級需求為 0。</p>}
               {evaluation && evaluation.rows.length > 0 && (
-                <>
-                  <div className={`req-summary verdict-${evaluation.verdict}`} aria-live="polite">
-                    <span className="req-summary-main">
-                      {evaluation.verdict === 'sufficient' && '素材足夠，可以升級'}
-                      {evaluation.verdict === 'insufficient' && `素材不足 · 缺 ${lackKinds} 種`}
-                      {evaluation.verdict === 'unknown' &&
-                        `待確認 ${unknownKinds} 種${lackKinds > 0 ? ` · 缺 ${lackKinds} 種` : ''}`}
-                      {zennyRow && (
-                        <>
-                          {' · Z '}
-                          {zennyRow.status === 'sufficient' && '足夠'}
-                          {zennyRow.status === 'insufficient' && `差 ${zennyRow.shortage?.toLocaleString()}`}
-                          {zennyRow.status === 'unknown' && `待確認（需 ${zennyRow.required.toLocaleString()}）`}
-                        </>
-                      )}
-                    </span>
-                    {unknownIds.length > 0 &&
-                      (confirmZero ? (
-                        <span className="zero-confirm">
-                          <button
-                            type="button"
-                            className="zero-btn confirm"
-                            onClick={() => {
-                              apply(registerMissingAsZero(data, unknownIds));
-                              setConfirmZero(false);
-                            }}
-                          >
-                            確認登記 {unknownIds.length} 種為 0
-                          </button>
-                          <button type="button" className="zero-btn" onClick={() => setConfirmZero(false)}>
-                            取消
-                          </button>
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="zero-btn"
-                          aria-label="全部登記為 0"
-                          onClick={() => setConfirmZero(true)}
-                        >
-                          登記為 0
-                        </button>
-                      ))}
-                  </div>
-
-                  <div className="chip-row chip-scroll req-filter" role="group" aria-label="素材篩選">
-                    {(
-                      [
-                        ['pending', `未達標 ${pendingCount}`],
-                        ['all', `全部 ${rows.length}`],
-                        ['insufficient', `不足 ${countBy('insufficient')}`],
-                        ['unknown', `待確認 ${countBy('unknown')}`],
-                        ['sufficient', `已達標 ${countBy('sufficient')}`],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        className={reqFilter === key ? 'chip active' : 'chip'}
-                        aria-pressed={reqFilter === key}
-                        onClick={() => setReqFilter(key)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {visibleRows.length === 0 ? (
-                    <p className="empty">
-                      {reqFilter === 'pending' ? '全部達標，沒有未達標素材。' : '此篩選下沒有素材。'}
-                    </p>
-                  ) : (
-                    <ul className="req-list">
-                      {visibleRows.map((row) => {
-                        const mat = materialById.get(row.materialId);
-                        const name = mat?.name ?? row.materialId;
-                        const expanded = expandedId === row.materialId;
-                        return (
-                          <li key={row.materialId} className={expanded ? 'req-tile expanded' : 'req-tile'}>
-                            <button
-                              type="button"
-                              className="req-name-btn"
-                              aria-expanded={expanded}
-                              aria-label={`${name}，需求 ${row.required}，${expanded ? '收合' : '展開'}明細與快速增減`}
-                              title={name}
-                              onClick={() => setExpandedId(expanded ? null : row.materialId)}
-                            >
-                              <span className="req-name">{name}</span>
-                              <span className="req-chevron" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
-                            </button>
-                            <div className="req-line">
-                              <span className={`req-short status ${row.status === 'sufficient' ? 'ok' : row.status === 'insufficient' ? 'lack' : 'unknown'}`}>
-                                {row.status === 'sufficient' && '達標'}
-                                {row.status === 'insufficient' && `缺 ${row.shortage?.toLocaleString()}`}
-                                {row.status === 'unknown' && '待確認'}
-                              </span>
-                              <QuantityInput
-                                compact
-                                label={name}
-                                value={row.owned}
-                                onCommit={(q) => commitQuantity(row.materialId, q)}
-                                onClear={() => clearQuantity(row.materialId)}
-                              />
-                            </div>
-                            {expanded && (
-                              <div className="req-edit">
-                                <span className="req-edit-detail">
-                                  {name} · 需求 {row.required.toLocaleString()} · 持有{' '}
-                                  {row.owned === undefined ? '未設定' : row.owned.toLocaleString()} ·{' '}
-                                  {row.status === 'sufficient' && '達標'}
-                                  {row.status === 'insufficient' && `尚缺 ${row.shortage?.toLocaleString()}`}
-                                  {row.status === 'unknown' && '待確認'}
-                                </span>
-                                <span className="req-edit-label">持有量</span>
-                                <QuantityInput
-                                  label={name}
-                                  value={row.owned}
-                                  onCommit={(q) => commitQuantity(row.materialId, q)}
-                                  onClear={() => clearQuantity(row.materialId)}
-                                />
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                  <p className="hint req-hint">
-                    逐級計算：需求為目前位置之後到目標位置的每一步成本加總
-                    {currentGrade === null ? '，未製作含製作到最低階 Lv1 的素材' : ''}。
-                  </p>
-                </>
+                <RequirementTiles
+                  key={selected.id}
+                  rows={evaluation.rows}
+                  verdict={evaluation.verdict}
+                  commitQuantity={commitQuantity}
+                  clearQuantity={clearQuantity}
+                  onRegisterZero={(ids) => apply(registerMissingAsZero(data, ids))}
+                  hint={`逐級計算：需求為目前位置之後到目標位置的每一步成本加總${
+                    currentGrade === null ? '，未製作含製作到最低階 Lv1 的素材' : ''
+                  }。`}
+                />
               )}
             </>
           ) : (
-            <p className="note-warn">此裝備資料未齊，暫不可計算，也不會給出達標判斷。</p>
+            <>
+              <p className="note-warn">此裝備資料未齊，暫不可計算，也不會給出達標判斷。</p>
+              <AddToPlan
+                key={selected.id}
+                data={data}
+                apply={apply}
+                equipment={selected}
+                item={{
+                  equipmentId: selected.id,
+                  currentGrade: null,
+                  currentLevel: null,
+                  targetGrade: selected.maxGrade,
+                  targetLevel: 5,
+                }}
+              />
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** 裝備詳情「加入計畫」：選既有計畫或新建（綁定該魔物）加入目前階級設定 */
+function AddToPlan({
+  data,
+  apply,
+  equipment,
+  item,
+}: {
+  data: UserData;
+  apply: (next: UserData) => boolean;
+  equipment: Equipment;
+  item: PlanItem;
+}) {
+  const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const addTo = (plan: Plan, base: UserData) => {
+    const { data: next, replaced } = upsertPlanItem(base, plan.id, item);
+    apply(next);
+    setOpen(false);
+    setNotice(replaced ? `已更新「${plan.name}」中這件的階級` : `已加入「${plan.name}」`);
+  };
+
+  return (
+    <div className="add-to-plan">
+      <button
+        type="button"
+        className="add-to-plan-btn"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+          setNotice('');
+        }}
+      >
+        ＋ 加入計畫
+      </button>
+      {notice && (
+        <span className="plan-notice" aria-live="polite">
+          {notice}
+        </span>
+      )}
+      {open && (
+        <div className="add-to-plan-panel">
+          {data.plans.map((plan) => (
+            <button key={plan.id} type="button" className="plan-pick-btn" onClick={() => addTo(plan, data)}>
+              {plan.name}
+              <span className="equipment-meta">
+                {plan.family ? `${plan.family} · ` : ''}
+                {plan.items.length} 件
+                {plan.items.some((i) => i.equipmentId === equipment.id) ? ' · 已在計畫（更新階級）' : ''}
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="plan-pick-btn new"
+            onClick={() => {
+              const { data: withPlan, plan } = createPlan(data, { family: equipment.family });
+              addTo(plan, withPlan);
+            }}
+          >
+            新建「{equipment.family}計畫」並加入
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- 計畫分頁 ---------------- */
+
+/** 計畫彙總狀態摘要（列表磚與詳情共用計算） */
+function planSummary(plan: Plan, inventory: UserData['inventory']) {
+  const aggregate = aggregateRequirements(catalog, plan.items);
+  const evaluation = evaluateRequirement({ status: 'ok', items: aggregate.items }, inventory);
+  const materialRows = evaluation.rows.filter((r) => r.materialId !== ZENNY_ID);
+  return {
+    aggregate,
+    evaluation,
+    lackKinds: materialRows.filter((r) => r.status === 'insufficient').length,
+    unknownKinds: materialRows.filter((r) => r.status === 'unknown').length,
+  };
+}
+
+function PlansPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
+  const [openPlanId, setOpenPlanId] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [createName, setCreateName] = useState('');
+  const [createFamily, setCreateFamily] = useState('');
+
+  const openPlan = data.plans.find((p) => p.id === openPlanId) ?? null;
+  if (openPlan) {
+    return (
+      <PlanDetail
+        key={openPlan.id}
+        plan={openPlan}
+        data={data}
+        apply={apply}
+        commitQuantity={commitQuantity}
+        clearQuantity={clearQuantity}
+        onBack={() => setOpenPlanId(null)}
+      />
+    );
+  }
+
+  const create = () => {
+    const { data: next, plan } = createPlan(data, {
+      name: createName,
+      family: createFamily || undefined,
+    });
+    apply(next);
+    setCreateName('');
+    setCreateFamily('');
+    setShowCreate(false);
+    setOpenPlanId(plan.id);
+  };
+
+  return (
+    <section aria-label="計畫清單">
+      <div className="plan-list-head">
+        <span className="plan-list-title">我的計畫（{data.plans.length} 組）</span>
+        <button
+          type="button"
+          className="change-equipment"
+          aria-expanded={showCreate}
+          onClick={() => setShowCreate(!showCreate)}
+        >
+          ＋ 新增計畫
+        </button>
+      </div>
+
+      {showCreate && (
+        <form
+          className="plan-create"
+          onSubmit={(e) => {
+            e.preventDefault();
+            create();
+          }}
+        >
+          <input
+            type="text"
+            placeholder="計畫名稱（可留空）"
+            aria-label="計畫名稱"
+            value={createName}
+            onChange={(e) => setCreateName(e.target.value)}
+          />
+          <select aria-label="綁定魔物（可選）" value={createFamily} onChange={(e) => setCreateFamily(e.target.value)}>
+            <option value="">不綁定魔物</option>
+            {allFamilies.map((f) => (
+              <option key={f} value={f}>{f}</option>
+            ))}
+          </select>
+          <button type="submit" className="change-equipment">
+            建立
+          </button>
+          <p className="hint plan-create-hint">
+            綁定魔物後，名稱預設「{createFamily || '魔物'}計畫」，加入裝備時直接進該魔物的武防種類層。
+          </p>
+        </form>
+      )}
+
+      {data.plans.length === 0 ? (
+        <p className="empty">
+          尚無計畫。新增一組，把同一隻魔物的多件武器防具加進來，彙總看總缺口；也可以在裝備詳情按「＋ 加入計畫」。
+        </p>
+      ) : (
+        <ul className="plan-list">
+          {data.plans.map((plan) => {
+            const { aggregate, evaluation, lackKinds, unknownKinds } = planSummary(plan, data.inventory);
+            return (
+              <li key={plan.id}>
+                <button type="button" className="plan-tile" onClick={() => setOpenPlanId(plan.id)}>
+                  <span className="plan-tile-name">{plan.name}</span>
+                  <span className="equipment-meta">
+                    {plan.family ? `${plan.family} · ` : ''}
+                    {plan.items.length} 件 · 更新 {fmtGroupTime(plan.updatedAt)}
+                  </span>
+                  <span className="plan-tile-status">
+                    {plan.items.length === 0 && '尚無裝備'}
+                    {plan.items.length > 0 && evaluation.verdict === 'sufficient' && (
+                      <span className="status ok">素材足夠</span>
+                    )}
+                    {plan.items.length > 0 && evaluation.verdict === 'zero' && (
+                      <span className="status ok">需求為 0</span>
+                    )}
+                    {plan.items.length > 0 && evaluation.verdict === 'insufficient' && (
+                      <span className="status lack">缺 {lackKinds} 種素材</span>
+                    )}
+                    {plan.items.length > 0 && evaluation.verdict === 'unknown' && (
+                      <span className="status unknown">
+                        待確認 {unknownKinds} 種{lackKinds > 0 ? ` · 缺 ${lackKinds} 種` : ''}
+                      </span>
+                    )}
+                    {aggregate.skipped.length > 0 && (
+                      <span className="badge-warn">{aggregate.skipped.length} 件資料未齊未計入</span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function PlanDetail({
+  plan,
+  data,
+  apply,
+  commitQuantity,
+  clearQuantity,
+  onBack,
+}: PageProps & { plan: Plan; onBack: () => void }) {
+  const [renaming, setRenaming] = useState(false);
+  const [nameInput, setNameInput] = useState(plan.name);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(plan.items.length === 0);
+  const [pickerKey, setPickerKey] = useState(0);
+  const [notice, setNotice] = useState('');
+
+  const { aggregate, evaluation } = planSummary(plan, data.inventory);
+
+  const addEquipment = (eq: Equipment) => {
+    const { data: next, replaced } = upsertPlanItem(data, plan.id, {
+      equipmentId: eq.id,
+      currentGrade: null,
+      currentLevel: null,
+      targetGrade: eq.maxGrade,
+      targetLevel: 5,
+    });
+    apply(next);
+    setNotice(replaced ? `「${eq.name}」已在計畫中，階級已重置為未製作 → G${eq.maxGrade} Lv5` : `已加入「${eq.name}」`);
+  };
+
+  return (
+    <section aria-label={`計畫 ${plan.name}`}>
+      <div className="picker-nav">
+        <button type="button" className="back-btn" onClick={onBack} aria-label="返回計畫列表">
+          ← 計畫列表
+        </button>
+        <span className="plan-detail-meta">
+          {plan.family ? `${plan.family} · ` : ''}
+          {plan.items.length} 件 · 更新 {fmtGroupTime(plan.updatedAt)}
+        </span>
+      </div>
+
+      <div className="plan-detail-head">
+        {renaming ? (
+          <form
+            className="plan-rename"
+            onSubmit={(e) => {
+              e.preventDefault();
+              apply(renamePlan(data, plan.id, nameInput));
+              setRenaming(false);
+            }}
+          >
+            <input
+              type="text"
+              aria-label="計畫名稱"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              autoFocus
+            />
+            <button type="submit" className="zero-btn confirm">儲存</button>
+            <button type="button" className="zero-btn" onClick={() => setRenaming(false)}>
+              取消
+            </button>
+          </form>
+        ) : (
+          <>
+            <h2 className="plan-detail-name">{plan.name}</h2>
+            <button
+              type="button"
+              className="zero-btn"
+              onClick={() => {
+                setNameInput(plan.name);
+                setRenaming(true);
+              }}
+            >
+              改名
+            </button>
+            {confirmDelete ? (
+              <span className="zero-confirm">
+                <button
+                  type="button"
+                  className="zero-btn danger"
+                  onClick={() => {
+                    apply(deletePlan(data, plan.id));
+                    onBack();
+                  }}
+                >
+                  確認刪除計畫
+                </button>
+                <button type="button" className="zero-btn" onClick={() => setConfirmDelete(false)}>
+                  取消
+                </button>
+              </span>
+            ) : (
+              <button type="button" className="zero-btn" onClick={() => setConfirmDelete(true)}>
+                刪除
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      {plan.items.length > 0 && (
+        <ul className="plan-items">
+          {plan.items.map((item) => {
+            const eq = equipmentById.get(item.equipmentId);
+            if (!eq) {
+              return (
+                <li key={item.equipmentId} className="plan-item">
+                  <div className="plan-item-head">
+                    <span className="plan-item-name">{item.equipmentId}</span>
+                    <span className="badge-warn">不在目前資料中</span>
+                    <button
+                      type="button"
+                      className="zero-btn"
+                      aria-label={`移除 ${item.equipmentId}`}
+                      onClick={() => apply(removePlanItem(data, plan.id, item.equipmentId))}
+                    >
+                      移除
+                    </button>
+                  </div>
+                </li>
+              );
+            }
+            return (
+              <li key={item.equipmentId} className="plan-item">
+                <div className="plan-item-head">
+                  <span className="plan-item-name">
+                    {eq.name}{' '}
+                    <span className="equipment-meta">
+                      {eq.family} · {kindLabel(eq.kind)} · {eq.slot}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="zero-btn"
+                    aria-label={`移除 ${eq.name}`}
+                    onClick={() => apply(removePlanItem(data, plan.id, item.equipmentId))}
+                  >
+                    移除
+                  </button>
+                </div>
+                {eq.minGrade !== null ? (
+                  <GradeSelects
+                    equipment={eq}
+                    currentGrade={item.currentGrade}
+                    currentLevel={item.currentLevel}
+                    targetGrade={item.targetGrade}
+                    targetLevel={item.targetLevel}
+                    onChange={(current, curLevel, target, tgtLevel) =>
+                      apply(
+                        upsertPlanItem(data, plan.id, {
+                          equipmentId: eq.id,
+                          currentGrade: current,
+                          currentLevel: curLevel,
+                          targetGrade: target,
+                          targetLevel: tgtLevel,
+                        }).data,
+                      )
+                    }
+                  />
+                ) : (
+                  <p className="hint plan-item-incomplete">資料未齊，暫不可計算，未計入下方彙總。</p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="add-to-plan">
+        <button
+          type="button"
+          className="add-to-plan-btn"
+          aria-expanded={pickerOpen}
+          onClick={() => {
+            if (!pickerOpen) setPickerKey((k) => k + 1);
+            setPickerOpen(!pickerOpen);
+            setNotice('');
+          }}
+        >
+          {pickerOpen ? '完成加入' : '＋ 加入裝備'}
+        </button>
+        {notice && (
+          <span className="plan-notice" aria-live="polite">
+            {notice}
+          </span>
+        )}
+      </div>
+      {pickerOpen && (
+        <EquipmentPicker key={pickerKey} boundFamily={plan.family ?? null} onChoose={addEquipment} />
+      )}
+
+      {plan.items.length === 0 ? (
+        <p className="empty">計畫裡還沒有裝備，點「＋ 加入裝備」開始。</p>
+      ) : (
+        <div className="planner-detail plan-aggregate">
+          <h3 className="plan-aggregate-title">彙總缺口（{plan.items.length} 件共用庫存只扣一次）</h3>
+          {aggregate.skipped.length > 0 && (
+            <p className="note-warn">
+              {aggregate.skipped.length} 件資料未齊／無法計算，未計入彙總：
+              {aggregate.skipped.map((s) => equipmentById.get(s.equipmentId)?.name ?? s.equipmentId).join('、')}
+            </p>
+          )}
+          {evaluation.verdict === 'zero' && <p className="verdict ok">所有裝備目前與目標相同位置，升級需求為 0。</p>}
+          {evaluation.rows.length > 0 && (
+            <RequirementTiles
+              key={plan.id}
+              rows={evaluation.rows}
+              verdict={evaluation.verdict}
+              commitQuantity={commitQuantity}
+              clearQuantity={clearQuantity}
+              onRegisterZero={(ids) => apply(registerMissingAsZero(data, ids))}
+              breakdown={aggregate.breakdown}
+              hint="點素材磚展開可看各裝備需求明細；持有量編輯會同步共用倉庫。"
+            />
           )}
         </div>
       )}
@@ -893,7 +1442,7 @@ function SettingsSection({ data, apply }: { data: UserData; apply: (next: UserDa
       <h2>設定／資料管理</h2>
       <p className="hint">
         本機資料最後修改：{fmtTime(data.lastModifiedAt)} · 已登記素材 {Object.keys(data.inventory).length} 種 ·
-        近期瀏覽 {data.recentEquipment.length} 件
+        近期瀏覽 {data.recentEquipment.length} 件 · 計畫 {data.plans.length} 組
       </p>
       <div className="settings-actions">
         <button type="button" onClick={exportJson}>匯出 JSON 備份</button>
@@ -918,7 +1467,8 @@ function SettingsSection({ data, apply }: { data: UserData; apply: (next: UserDa
         <div className="import-confirm">
           <p>
             匯入摘要：素材紀錄 {pending.summary.inventoryCount} 種、近期瀏覽 {pending.summary.recentCount} 件、
-            備份時間 {fmtTime(pending.summary.lastModifiedAt)}。匯入將覆蓋目前本機資料，確定嗎？
+            計畫 {pending.summary.planCount} 組、備份時間 {fmtTime(pending.summary.lastModifiedAt)}。
+            匯入將覆蓋目前本機資料，確定嗎？
           </p>
           <div className="settings-actions">
             <button

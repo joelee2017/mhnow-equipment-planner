@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../data/catalog';
-import { evaluateRequirement, getRequirement, parseQuantityInput } from './calc';
-import { emptyUserData } from './types';
+import { aggregateRequirements, evaluateRequirement, getRequirement, parseQuantityInput } from './calc';
+import { emptyUserData, type PlanItem } from './types';
 import {
   addRecent,
   clearInventoryEntry,
+  createPlan,
+  deletePlan,
   groupInventoryStats,
   parseImportText,
   registerMissingAsZero,
+  removePlanItem,
+  renamePlan,
   restoreUserData,
   setInventoryQuantity,
+  upsertPlanItem,
   validateImport,
 } from './userData';
 
@@ -314,5 +319,142 @@ describe('匯入安全', () => {
     expect(restoreUserData(null).inventory).toEqual({});
     expect(restoreUserData('{broken').inventory).toEqual({});
     expect(restoreUserData(JSON.stringify(valid)).inventory['barioth-claw'].quantity).toBe(5);
+  });
+});
+
+describe('計畫清單彙總', () => {
+  const item = (equipmentId: string, currentGrade: number | null, targetGrade: number): PlanItem => ({
+    equipmentId,
+    currentGrade,
+    currentLevel: currentGrade === null ? null : 5,
+    targetGrade,
+    targetLevel: 5,
+  });
+  // 冰牙重弩 G9 Lv5→G10 Lv5：爪 120、鐵礦石 32、ZENNY 1,000
+  // 冰牙防具 G9 Lv5→G10 Lv5：甲殼 210、鐵礦石 102、ZENNY 250,000
+
+  it('武防混合多件同素材加總，breakdown 記各裝備明細', () => {
+    const agg = aggregateRequirements(catalog, [
+      item('barioth-weapon-12', 9, 10),
+      item('barioth-armor-0', 9, 10),
+    ]);
+    expect(agg.skipped).toEqual([]);
+    expect(agg.items).toContainEqual({ materialId: 'iron-ore', quantity: 134 }); // 32 + 102
+    expect(agg.items).toContainEqual({ materialId: 'barioth-claw', quantity: 120 });
+    expect(agg.items).toContainEqual({ materialId: 'barioth-shell', quantity: 210 });
+    expect(agg.items).toContainEqual({ materialId: 'zenny', quantity: 251000 });
+    expect(agg.breakdown['iron-ore']).toEqual([
+      { equipmentId: 'barioth-weapon-12', quantity: 32 },
+      { equipmentId: 'barioth-armor-0', quantity: 102 },
+    ]);
+  });
+
+  it('共用庫存只扣一次：持有 100 鐵礦石，彙總缺 34（不是逐件各扣）', () => {
+    const agg = aggregateRequirements(catalog, [
+      item('barioth-weapon-12', 9, 10),
+      item('barioth-armor-0', 9, 10),
+    ]);
+    const inv = Object.fromEntries(
+      agg.items.map((i) => [i.materialId, { quantity: i.quantity, updatedAt: NOW }]),
+    );
+    inv['iron-ore'] = { quantity: 100, updatedAt: NOW };
+    const { rows, verdict } = evaluateRequirement({ status: 'ok', items: agg.items }, inv);
+    expect(verdict).toBe('insufficient');
+    expect(rows.find((r) => r.materialId === 'iron-ore')?.shortage).toBe(34);
+  });
+
+  it('資料未齊裝備不計入彙總並列入 skipped，不假裝包含', () => {
+    const agg = aggregateRequirements(catalog, [
+      item('barioth-weapon-12', 9, 10),
+      item('violet-mizutsune-hbg', null, 10),
+      item('not-exist', null, 10),
+    ]);
+    expect(agg.items).toContainEqual({ materialId: 'barioth-claw', quantity: 120 });
+    expect(agg.skipped.map((s) => s.equipmentId)).toEqual(['violet-mizutsune-hbg', 'not-exist']);
+  });
+
+  it('計畫增刪改：建立綁定魔物預設名、改名、移除項目、刪除', () => {
+    const { data, plan } = createPlan(emptyUserData(NOW), { family: '冰牙龍' }, NOW, 'plan-1');
+    expect(plan.name).toBe('冰牙龍計畫');
+    expect(data.plans).toHaveLength(1);
+
+    let next = upsertPlanItem(data, 'plan-1', item('barioth-weapon-12', null, 10), NOW).data;
+    next = upsertPlanItem(next, 'plan-1', item('barioth-armor-0', 8, 10), NOW).data;
+    expect(next.plans[0].items).toHaveLength(2);
+
+    next = renamePlan(next, 'plan-1', '冰牙套', NOW);
+    expect(next.plans[0].name).toBe('冰牙套');
+    expect(renamePlan(next, 'plan-1', '  ', NOW)).toBe(next);
+
+    next = removePlanItem(next, 'plan-1', 'barioth-armor-0', NOW);
+    expect(next.plans[0].items.map((i) => i.equipmentId)).toEqual(['barioth-weapon-12']);
+
+    expect(deletePlan(next, 'plan-1', NOW).plans).toEqual([]);
+    expect(deletePlan(next, 'no-such', NOW)).toBe(next);
+  });
+
+  it('同一計畫同一裝備不重複：重複加入更新階級並回報 replaced', () => {
+    const { data } = createPlan(emptyUserData(NOW), { name: '測試' }, NOW, 'plan-1');
+    const first = upsertPlanItem(data, 'plan-1', item('barioth-weapon-12', null, 10), NOW);
+    expect(first.replaced).toBe(false);
+    const second = upsertPlanItem(first.data, 'plan-1', item('barioth-weapon-12', 8, 9), NOW);
+    expect(second.replaced).toBe(true);
+    expect(second.data.plans[0].items).toHaveLength(1);
+    expect(second.data.plans[0].items[0]).toMatchObject({ currentGrade: 8, targetGrade: 9 });
+    // 計畫不存在時不更動
+    expect(upsertPlanItem(data, 'no-such', item('barioth-weapon-12', null, 10), NOW).data).toBe(data);
+  });
+
+  it('舊資料相容：無 plans 視為空清單；匯出再匯入 plans 保留', () => {
+    const old = { schemaVersion: 1, inventory: {}, recentEquipment: [], lastModifiedAt: NOW };
+    const restored = restoreUserData(JSON.stringify(old));
+    expect(restored.plans).toEqual([]);
+
+    const { data } = createPlan(emptyUserData(NOW), { family: '冰牙龍' }, NOW, 'plan-1');
+    const withItem = upsertPlanItem(data, 'plan-1', item('barioth-weapon-12', 8, 10), NOW).data;
+    const roundTrip = parseImportText(JSON.stringify(withItem));
+    expect(roundTrip.ok).toBe(true);
+    if (!roundTrip.ok) return;
+    expect(roundTrip.summary.planCount).toBe(1);
+    expect(roundTrip.data.plans[0]).toMatchObject({ id: 'plan-1', name: '冰牙龍計畫', family: '冰牙龍' });
+    expect(roundTrip.data.plans[0].items[0]).toMatchObject({ equipmentId: 'barioth-weapon-12', currentGrade: 8 });
+  });
+
+  it('匯入 plans 驗證：結構或階級/Lv 超出範圍全部拒絕', () => {
+    const base = { schemaVersion: 1, inventory: {}, recentEquipment: [], lastModifiedAt: NOW };
+    const goodPlan = {
+      id: 'p1',
+      name: '冰牙套',
+      family: '冰牙龍',
+      items: [{ equipmentId: 'barioth-weapon-12', currentGrade: 8, currentLevel: 3, targetGrade: 10, targetLevel: 5 }],
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    expect(validateImport({ ...base, plans: [goodPlan] }).ok).toBe(true);
+    expect(validateImport({ ...base, plans: 'x' }).ok).toBe(false);
+    expect(validateImport({ ...base, plans: [{ ...goodPlan, name: '' }] }).ok).toBe(false);
+    expect(validateImport({ ...base, plans: [goodPlan, goodPlan] }).ok).toBe(false); // id 重複
+    expect(
+      validateImport({
+        ...base,
+        plans: [{ ...goodPlan, items: [{ ...goodPlan.items[0], currentLevel: 6 }] }],
+      }).ok,
+    ).toBe(false);
+    expect(
+      validateImport({
+        ...base,
+        plans: [{ ...goodPlan, items: [{ ...goodPlan.items[0], targetGrade: -1 }] }],
+      }).ok,
+    ).toBe(false);
+    // 同計畫重複裝備保留最後一筆
+    const dup = validateImport({
+      ...base,
+      plans: [{ ...goodPlan, items: [goodPlan.items[0], { ...goodPlan.items[0], targetGrade: 9 }] }],
+    });
+    expect(dup.ok).toBe(true);
+    if (dup.ok) {
+      expect(dup.data.plans[0].items).toHaveLength(1);
+      expect(dup.data.plans[0].items[0].targetGrade).toBe(9);
+    }
   });
 });

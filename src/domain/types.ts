@@ -73,10 +73,34 @@ export interface RecentEntry {
   viewedAt: string;
 }
 
+/** 計畫清單中的一件裝備與其目前→目標位置 */
+export interface PlanItem {
+  equipmentId: string;
+  /** null = 未製作 */
+  currentGrade: number | null;
+  /** 未製作時為 null */
+  currentLevel: number | null;
+  targetGrade: number;
+  targetLevel: number;
+}
+
+/** 一組計畫清單：通常一隻魔物多種武防混合彙總；可選綁定魔物家族 */
+export interface Plan {
+  id: string;
+  name: string;
+  /** 綁定的魔物家族；未綁定為 undefined（加入裝備時選擇器預設該家族） */
+  family?: string;
+  items: PlanItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface UserData {
   schemaVersion: 1;
   inventory: Record<string, InventoryEntry>;
   recentEquipment: RecentEntry[];
+  /** 多組計畫清單；舊資料無此欄位時視為空清單 */
+  plans: Plan[];
   lastModifiedAt: string;
 }
 
@@ -84,5 +108,6 @@ export const emptyUserData = (now = new Date().toISOString()): UserData => ({
   schemaVersion: 1,
   inventory: {},
   recentEquipment: [],
+  plans: [],
   lastModifiedAt: now,
 });
