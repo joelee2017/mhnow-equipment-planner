@@ -7,6 +7,7 @@ import {
   evaluateRequirement,
   getRequirement,
   parseQuantityInput,
+  sortUpdateEntriesByRarity,
   staleInventoryEntries,
 } from './calc';
 import { emptyUserData, type PlanItem } from './types';
@@ -616,6 +617,19 @@ describe('計畫驅動更新清單與快速增減', () => {
     expect(only.map((e) => e.materialId).sort()).toEqual(expected.map((i) => i.materialId).sort());
     expect(collectPlanUpdateEntries(catalog, [], {})).toEqual([]);
     expect(collectPlanUpdateEntries(catalog, [{ ...planA, items: [] }], {})).toEqual([]);
+  });
+
+  it('更新清單可切稀有度 R1→R6 排序（ZENNY 最後），不改原順序', () => {
+    const entries = collectPlanUpdateEntries(catalog, [planA], {});
+    const staleIds = entries.map((e) => e.materialId);
+    const sorted = sortUpdateEntriesByRarity(catalog, entries);
+    const rarityOf = new Map(catalog.materials.map((m) => [m.id, m.rarity ?? 99]));
+    const rarities = sorted.filter((e) => e.materialId !== 'zenny').map((e) => rarityOf.get(e.materialId)!);
+    expect(rarities).toEqual([...rarities].sort((a, b) => a - b));
+    expect(sorted[sorted.length - 1].materialId).toBe('zenny');
+    expect(sorted.map((e) => e.materialId).sort()).toEqual([...staleIds].sort());
+    // 原陣列（最舊優先順序）不被更動，切回不遺失
+    expect(entries.map((e) => e.materialId)).toEqual(staleIds);
   });
 
   it('fallback：已登記素材最舊先列，排除未知 id 並套用上限', () => {

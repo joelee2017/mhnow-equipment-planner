@@ -200,6 +200,18 @@ function sortUpdateEntries(
   });
 }
 
+/**
+ * 更新清單改依稀有度 R1→R6 排序（ZENNY 最後），供排序切換用；
+ * 不改原陣列，已確認／改動狀態以 materialId 記錄，切換不遺失進度。
+ */
+export function sortUpdateEntriesByRarity(
+  catalog: Catalog,
+  entries: PlanUpdateEntry[],
+): PlanUpdateEntry[] {
+  const byRarity = createRarityComparator(catalog);
+  return [...entries].sort((a, b) => byRarity(a.materialId, b.materialId));
+}
+
 const toUpdateEntry = (
   materialId: string,
   required: number | null,

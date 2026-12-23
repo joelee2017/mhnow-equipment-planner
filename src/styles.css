@@ -208,6 +208,21 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
 .zero-btn.confirm { background: var(--accent); color: var(--accent-ink); }
 .req-filter { margin: 6px 0; }
 
+/* 稀有度小標：接近遊戲框色，文字 R 階可讀；全站素材共用 */
+.rarity-badge {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 27px; height: 16px; padding: 0 4px; border-radius: 4px;
+  border: 1px solid; font-size: 0.68rem; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; vertical-align: middle;
+}
+.rarity-1 { background: #e9e9e3; border-color: #b9b9ae; color: #55584f; }
+.rarity-2 { background: #dff2df; border-color: #7fbf8a; color: #1e7a3c; }
+.rarity-3 { background: #dfeaf7; border-color: #84a9d8; color: #2456a6; }
+.rarity-4 { background: #eee2f7; border-color: #b48fd8; color: #6d3ba3; }
+.rarity-5 { background: #f7ecd2; border-color: #d8b45f; color: #8a5d00; }
+.rarity-6 { background: #fbe3e0; border-color: #e08a7d; color: #b03a2e; }
+.req-edit-detail .rarity-badge, .update-name .rarity-badge { margin-right: 2px; }
+
 .req-list {
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
@@ -218,7 +233,7 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
 }
 .req-tile.expanded { grid-column: 1 / -1; }
 .req-name-btn {
-  display: flex; align-items: center; gap: 2px; width: 100%;
+  display: flex; align-items: center; gap: 4px; width: 100%;
   min-height: 21px; padding: 1px 0 0; border: none; background: none; cursor: pointer;
   text-align: left; color: var(--ink);
 }
@@ -323,8 +338,7 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
 }
 .inv-line { display: flex; align-items: center; gap: 4px; }
 .inv-rarity {
-  flex: 1; min-width: 0; color: var(--muted); font-size: 0.78rem;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: 1; min-width: 0; display: flex; align-items: center;
 }
 .inv-line .qty-compact .qty-input { height: 36px; }
 

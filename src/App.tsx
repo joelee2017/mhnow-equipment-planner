@@ -7,6 +7,7 @@ import {
   evaluateRequirement,
   getRequirement,
   parseQuantityInput,
+  sortUpdateEntriesByRarity,
   staleInventoryEntries,
   ZENNY_ID,
   type PlanUpdateEntry,
@@ -74,6 +75,16 @@ const fmtGroupTime = (iso: string) => {
 };
 /** 展開明細用：YYYY/MM/DD HH:mm */
 const fmtFullTime = (iso: string) => `${new Date(iso).getFullYear()}/${fmtGroupTime(iso)}`;
+
+/** 稀有度小標：R1 灰／R2 綠／R3 藍／R4 紫／R5 金／R6 紅，接近遊戲框色；ZENNY（null）不顯示 */
+function RarityBadge({ rarity }: { rarity: number | null | undefined }) {
+  if (rarity === null || rarity === undefined) return null;
+  return (
+    <span className={`rarity-badge rarity-${rarity}`} aria-label={`稀有度 R${rarity}`}>
+      R{rarity}
+    </span>
+  );
+}
 
 type Page = 'planner' | 'plans' | 'inventory';
 type SortMode = 'rarity-asc' | 'rarity-desc' | 'qty-asc' | 'qty-desc' | 'unregistered-first';
@@ -144,7 +155,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-16</p>
+        <p>App 版本 2026.12.23-17</p>
       </footer>
     </div>
   );
@@ -554,10 +565,11 @@ function RequirementTiles({ rows, verdict, commitQuantity, clearQuantity, onRegi
                   type="button"
                   className="req-name-btn"
                   aria-expanded={expanded}
-                  aria-label={`${name}，需求 ${row.required}，${expanded ? '收合' : '展開'}明細與快速增減`}
+                  aria-label={`${name}${mat?.rarity ? `，稀有度 R${mat.rarity}` : ''}，需求 ${row.required}，${expanded ? '收合' : '展開'}明細與快速增減`}
                   title={name}
                   onClick={() => setExpandedId(expanded ? null : row.materialId)}
                 >
+                  <RarityBadge rarity={mat?.rarity} />
                   <span className="req-name">{name}</span>
                   <span className="req-chevron" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
                 </button>
@@ -578,7 +590,7 @@ function RequirementTiles({ rows, verdict, commitQuantity, clearQuantity, onRegi
                 {expanded && (
                   <div className="req-edit">
                     <span className="req-edit-detail">
-                      {name} · 需求 {row.required.toLocaleString()} · 持有{' '}
+                      <RarityBadge rarity={mat?.rarity} /> {name} · 需求 {row.required.toLocaleString()} · 持有{' '}
                       {row.owned === undefined ? '未設定' : row.owned.toLocaleString()} ·{' '}
                       {row.status === 'sufficient' && '達標'}
                       {row.status === 'insufficient' && `尚缺 ${row.shortage?.toLocaleString()}`}
@@ -886,7 +898,8 @@ interface UpdateRowProps {
 }
 
 function UpdateRow({ entry, owned, updatedAt, changed, confirmed, isLast, inputRef, onCommit, onQuick, onAdvance }: UpdateRowProps) {
-  const name = materialById.get(entry.materialId)?.name ?? entry.materialId;
+  const mat = materialById.get(entry.materialId);
+  const name = mat?.name ?? entry.materialId;
   const [text, setText] = useState(owned === undefined ? '' : String(owned));
   const [invalid, setInvalid] = useState(false);
   const focused = useRef(false);
@@ -915,7 +928,7 @@ function UpdateRow({ entry, owned, updatedAt, changed, confirmed, isLast, inputR
     <li className={`update-row${confirmed ? ' confirmed' : ''}`}>
       <div className="update-row-main">
         <span className="update-name">
-          {name}
+          <RarityBadge rarity={mat?.rarity} /> {name}
           {changed && (
             <span className="update-check" aria-label="本次已改動">
               ✓
@@ -1006,6 +1019,8 @@ interface UpdateQuantitiesProps {
  */
 function UpdateQuantitiesPage({ data, apply, initialPlanId, onDone }: UpdateQuantitiesProps) {
   const [scopePlanId, setScopePlanId] = useState<string | null>(initialPlanId);
+  // 排序：預設最舊優先（未登記最前）；可切稀有度 R1→R6，已確認／改動以 materialId 記錄不遺失
+  const [updateSort, setUpdateSort] = useState<'stale' | 'rarity'>('stale');
   const [snapshot, setSnapshot] = useState(() => buildUpdateSnapshot(data, initialPlanId));
   const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(new Set());
   const [changed, setChanged] = useState<ReadonlySet<string>>(new Set());
@@ -1013,6 +1028,10 @@ function UpdateQuantitiesPage({ data, apply, initialPlanId, onDone }: UpdateQuan
   const doneRef = useRef<HTMLButtonElement>(null);
 
   const { entries, fallback } = snapshot;
+  const displayedEntries = useMemo(
+    () => (updateSort === 'rarity' ? sortUpdateEntriesByRarity(catalog, entries) : entries),
+    [entries, updateSort],
+  );
   const initialOwned = useMemo(
     () => new Map(entries.map((e) => [e.materialId, e.owned])),
     [entries],
@@ -1095,6 +1114,28 @@ function UpdateQuantitiesPage({ data, apply, initialPlanId, onDone }: UpdateQuan
         </div>
       )}
 
+      {entries.length > 0 && (
+        <div className="chip-row chip-scroll" role="group" aria-label="更新清單排序">
+          <span className="chip-scroll-label">排序</span>
+          <button
+            type="button"
+            className={updateSort === 'stale' ? 'chip active' : 'chip'}
+            aria-pressed={updateSort === 'stale'}
+            onClick={() => setUpdateSort('stale')}
+          >
+            最舊優先
+          </button>
+          <button
+            type="button"
+            className={updateSort === 'rarity' ? 'chip active' : 'chip'}
+            aria-pressed={updateSort === 'rarity'}
+            onClick={() => setUpdateSort('rarity')}
+          >
+            稀有度 R1→R6
+          </button>
+        </div>
+      )}
+
       {fallback ? (
         <p className="note-warn update-fallback">
           {entries.length > 0
@@ -1103,13 +1144,13 @@ function UpdateQuantitiesPage({ data, apply, initialPlanId, onDone }: UpdateQuan
         </p>
       ) : (
         <p className="hint update-hint">
-          只列計畫用得到的素材，依最後更新舊→新排（未登記最前）。填新總數按 Enter 跳下一種，或用 +1/+10/+50 只記狩獵增量；寫入即時同步共用倉庫。
+          只列計畫用得到的素材，預設依最後更新舊→新排（未登記最前），可切稀有度 R1→R6。填新總數按 Enter 跳下一種，或用 +1/+10/+50 只記狩獵增量；寫入即時同步共用倉庫。
         </p>
       )}
 
       {entries.length > 0 && (
         <ul className="update-list">
-          {entries.map((entry, index) => {
+          {displayedEntries.map((entry, index) => {
             const live = data.inventory[entry.materialId];
             return (
               <UpdateRow
@@ -1119,7 +1160,7 @@ function UpdateQuantitiesPage({ data, apply, initialPlanId, onDone }: UpdateQuan
                 updatedAt={live?.updatedAt ?? null}
                 changed={changed.has(entry.materialId)}
                 confirmed={confirmed.has(entry.materialId)}
-                isLast={index === entries.length - 1}
+                isLast={index === displayedEntries.length - 1}
                 inputRef={(el) => {
                   inputRefs.current[index] = el;
                 }}
@@ -1683,7 +1724,7 @@ function InventoryPage({ data, apply, commitQuantity, clearQuantity }: PageProps
                         type="button"
                         className="inv-name-btn"
                         aria-expanded={tileExpanded}
-                        aria-label={`${m.name}，${entry ? `持有 ${entry.quantity}` : '未登記'}，${
+                        aria-label={`${m.name}${m.rarity ? `，稀有度 R${m.rarity}` : ''}，${entry ? `持有 ${entry.quantity}` : '未登記'}，${
                           tileExpanded ? '收合' : '展開'
                         }明細與快速增減`}
                         title={m.name}
@@ -1693,7 +1734,9 @@ function InventoryPage({ data, apply, commitQuantity, clearQuantity }: PageProps
                         <span className="req-chevron" aria-hidden="true">{tileExpanded ? '▾' : '▸'}</span>
                       </button>
                       <div className="inv-line">
-                        <span className="inv-rarity">{m.rarity === null ? '稀有度未知' : `R${m.rarity}`}</span>
+                        <span className="inv-rarity">
+                          <RarityBadge rarity={m.rarity} />
+                        </span>
                         <QuantityInput
                           compact
                           placeholder="未登記"
@@ -1706,7 +1749,7 @@ function InventoryPage({ data, apply, commitQuantity, clearQuantity }: PageProps
                       {tileExpanded && (
                         <div className="req-edit">
                           <span className="req-edit-detail">
-                            {m.name} · {m.rarity === null ? '稀有度未知' : `R${m.rarity}`} ·{' '}
+                            <RarityBadge rarity={m.rarity} /> {m.name} ·{' '}
                             {entry ? `最後更新 ${fmtFullTime(entry.updatedAt)}` : '未登記'}
                           </span>
                           <span className="req-edit-label">持有量</span>
