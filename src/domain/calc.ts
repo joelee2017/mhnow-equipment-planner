@@ -2,6 +2,26 @@ import type { Catalog, Equipment, GradeLevel, InventoryEntry, Plan, PlanItem } f
 
 export const ZENNY_ID = 'zenny';
 
+/**
+ * 素材顯示排序：稀有度 R1→R6，同稀有度依 catalog 順序穩定排列；
+ * 無稀有度者（ZENNY）排最後。倉庫預設、規劃頁與計畫彙總小磚共用。
+ */
+export function createRarityComparator(
+  catalog: Catalog,
+  descending = false,
+): (aId: string, bId: string) => number {
+  const order = new Map(catalog.materials.map((m, i) => [m.id, i]));
+  const rarity = new Map(catalog.materials.map((m) => [m.id, m.rarity ?? 99]));
+  return (aId, bId) => {
+    if (aId === bId) return 0;
+    if (aId === ZENNY_ID) return 1;
+    if (bId === ZENNY_ID) return -1;
+    const diff = (rarity.get(aId) ?? 99) - (rarity.get(bId) ?? 99);
+    if (diff !== 0) return descending ? -diff : diff;
+    return (order.get(aId) ?? 999) - (order.get(bId) ?? 999);
+  };
+}
+
 export type RequirementResult =
   | { status: 'ok'; items: { materialId: string; quantity: number }[] }
   | { status: 'incomplete'; reason: string }
@@ -47,11 +67,11 @@ export function getRequirement(
     for (const c of step.cost) totals.set(c.materialId, (totals.get(c.materialId) ?? 0) + c.quantity);
     if (step.zenny > 0) totals.set(ZENNY_ID, (totals.get(ZENNY_ID) ?? 0) + step.zenny);
   }
-  // ZENNY 排最後，其餘依 catalog 素材順序
-  const order = new Map(catalog.materials.map((m, i) => [m.id, i]));
+  // 稀有度 R1→R6 排序，ZENNY 排最後
+  const byRarity = createRarityComparator(catalog);
   const items = [...totals.entries()]
     .map(([materialId, quantity]) => ({ materialId, quantity }))
-    .sort((a, b) => (order.get(a.materialId) ?? 999) - (order.get(b.materialId) ?? 999));
+    .sort((a, b) => byRarity(a.materialId, b.materialId));
   return { status: 'ok', items };
 }
 
@@ -93,10 +113,10 @@ export function aggregateRequirements(catalog: Catalog, items: PlanItem[]): Aggr
       (breakdown[r.materialId] ??= []).push({ equipmentId: item.equipmentId, quantity: r.quantity });
     }
   }
-  const order = new Map(catalog.materials.map((m, i) => [m.id, i]));
+  const byRarity = createRarityComparator(catalog);
   const aggregated = [...totals.entries()]
     .map(([materialId, quantity]) => ({ materialId, quantity }))
-    .sort((a, b) => (order.get(a.materialId) ?? 999) - (order.get(b.materialId) ?? 999));
+    .sort((a, b) => byRarity(a.materialId, b.materialId));
   return { items: aggregated, breakdown, skipped };
 }
 

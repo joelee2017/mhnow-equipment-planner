@@ -3,6 +3,7 @@ import { catalog } from './data/catalog';
 import {
   aggregateRequirements,
   collectPlanUpdateEntries,
+  createRarityComparator,
   evaluateRequirement,
   getRequirement,
   parseQuantityInput,
@@ -75,7 +76,7 @@ const fmtGroupTime = (iso: string) => {
 const fmtFullTime = (iso: string) => `${new Date(iso).getFullYear()}/${fmtGroupTime(iso)}`;
 
 type Page = 'planner' | 'plans' | 'inventory';
-type SortMode = 'default' | 'rarity-asc' | 'rarity-desc' | 'qty-asc' | 'qty-desc' | 'unregistered-first';
+type SortMode = 'rarity-asc' | 'rarity-desc' | 'qty-asc' | 'qty-desc' | 'unregistered-first';
 
 interface PageProps {
   data: UserData;
@@ -143,7 +144,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-15</p>
+        <p>App 版本 2026.12.23-16</p>
       </footer>
     </div>
   );
@@ -1520,7 +1521,7 @@ function PlanDetail({
 function InventoryPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState<SortMode>('default');
+  const [sort, setSort] = useState<SortMode>('rarity-asc');
   // 預設關：首次使用要能看到全部素材登記；登記多了再開，只看有庫存紀錄的組
   const [registeredOnly, setRegisteredOnly] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -1537,12 +1538,16 @@ function InventoryPage({ data, apply, commitQuantity, clearQuantity }: PageProps
     const qty = (id: string) => data.inventory[id]?.quantity;
     const sorted = [...list];
     switch (sort) {
-      case 'rarity-asc':
-        sorted.sort((a, b) => (a.rarity ?? 99) - (b.rarity ?? 99));
+      case 'rarity-asc': {
+        const byRarity = createRarityComparator(catalog);
+        sorted.sort((a, b) => byRarity(a.id, b.id));
         break;
-      case 'rarity-desc':
-        sorted.sort((a, b) => (b.rarity ?? -1) - (a.rarity ?? -1));
+      }
+      case 'rarity-desc': {
+        const byRarityDesc = createRarityComparator(catalog, true);
+        sorted.sort((a, b) => byRarityDesc(a.id, b.id));
         break;
+      }
       case 'qty-asc':
         sorted.sort((a, b) => (qty(a.id) ?? -1) - (qty(b.id) ?? -1));
         break;
@@ -1551,8 +1556,6 @@ function InventoryPage({ data, apply, commitQuantity, clearQuantity }: PageProps
         break;
       case 'unregistered-first':
         sorted.sort((a, b) => Number(qty(a.id) !== undefined) - Number(qty(b.id) !== undefined));
-        break;
-      default:
         break;
     }
     return sorted;
@@ -1605,10 +1608,9 @@ function InventoryPage({ data, apply, commitQuantity, clearQuantity }: PageProps
           onChange={(e) => setSearch(e.target.value)}
         />
         <select aria-label="排序方式" value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
-          <option value="default">預設排序</option>
+          <option value="rarity-asc">稀有度 R1→R6</option>
+          <option value="rarity-desc">稀有度 R6→R1</option>
           <option value="unregistered-first">未登記優先</option>
-          <option value="rarity-asc">稀有度低→高</option>
-          <option value="rarity-desc">稀有度高→低</option>
           <option value="qty-asc">持有量少→多</option>
           <option value="qty-desc">持有量多→少</option>
         </select>

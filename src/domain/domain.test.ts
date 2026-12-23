@@ -3,6 +3,7 @@ import { catalog } from '../data/catalog';
 import {
   aggregateRequirements,
   collectPlanUpdateEntries,
+  createRarityComparator,
   evaluateRequirement,
   getRequirement,
   parseQuantityInput,
@@ -172,6 +173,39 @@ describe('累積需求（逐級 Lv1–Lv5）', () => {
     expect(byName.get('焰狐龍的逆鱗')).toBe(6);
     expect(byName.get('龍玉碎片')).toBe(6);
     expect(catalog.materials.find((m) => m.id === 'zenny')!.rarity).toBeNull();
+  });
+
+  it('素材排序：稀有度 R1→R6、同稀有度依 catalog 順序、ZENNY 最後', () => {
+    const byRarity = createRarityComparator(catalog);
+    const rarityOf = new Map(catalog.materials.map((m) => [m.id, m.rarity]));
+    // 單件需求（規劃頁小磚）
+    const req = getRequirement(catalog, bariothHbg, null, { grade: 10, level: 5 });
+    expect(req.status).toBe('ok');
+    if (req.status !== 'ok') return;
+    const reqRarities = req.items.filter((i) => i.materialId !== 'zenny').map((i) => rarityOf.get(i.materialId)!);
+    expect(reqRarities).toEqual([...reqRarities].sort((a, b) => a - b));
+    expect(req.items[req.items.length - 1].materialId).toBe('zenny');
+    // 計畫彙總（彙總小磚）
+    const agg = aggregateRequirements(catalog, [
+      { equipmentId: bariothHbg.id, currentGrade: null, currentLevel: null, targetGrade: 10, targetLevel: 5 },
+      { equipmentId: bariothArmor.id, currentGrade: null, currentLevel: null, targetGrade: 10, targetLevel: 5 },
+    ]);
+    const aggRarities = agg.items.filter((i) => i.materialId !== 'zenny').map((i) => rarityOf.get(i.materialId)!);
+    expect(aggRarities).toEqual([...aggRarities].sort((a, b) => a - b));
+    expect(agg.items[agg.items.length - 1].materialId).toBe('zenny');
+    // 倉庫預設排序（同一比較器）：全素材 R1→R6，ZENNY 最後
+    const sortedIds = catalog.materials.map((m) => m.id).sort(byRarity);
+    const sortedRarities = sortedIds.filter((id) => id !== 'zenny').map((id) => rarityOf.get(id)!);
+    expect(sortedRarities).toEqual([...sortedRarities].sort((a, b) => a - b));
+    expect(sortedIds[sortedIds.length - 1]).toBe('zenny');
+    // 同稀有度維持 catalog 順序（反向輸入也回到 catalog 順序）
+    const sameRarity = catalog.materials.filter((m) => m.rarity === 1).slice(0, 5).map((m) => m.id);
+    expect([...sameRarity].reverse().sort(byRarity)).toEqual(sameRarity);
+    // R6→R1 模式：ZENNY 仍最後
+    const byRarityDesc = createRarityComparator(catalog, true);
+    const descIds = catalog.materials.map((m) => m.id).sort(byRarityDesc);
+    expect(rarityOf.get(descIds[0])).toBe(6);
+    expect(descIds[descIds.length - 1]).toBe('zenny');
   });
 
   it('既有 ID 不變：擴充收錄不使庫存失效', () => {
