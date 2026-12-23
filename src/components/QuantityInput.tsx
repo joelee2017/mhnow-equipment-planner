@@ -94,11 +94,13 @@ export function QuantityInput({ label, value, onCommit, onClear }: Props) {
           清除
         </button>
       )}
-      <span className="qty-feedback" aria-live="polite">
-        {state === 'saved' && '✓ 已更新'}
-        {state === 'error' && '儲存失敗，請重試'}
-        {state === 'invalid' && '請輸入非負整數'}
-      </span>
+      {state !== 'idle' && (
+        <span className="qty-feedback" aria-live="polite">
+          {state === 'saved' && '✓ 已更新'}
+          {state === 'error' && '儲存失敗，請重試'}
+          {state === 'invalid' && '請輸入非負整數'}
+        </span>
+      )}
     </span>
   );
 }

@@ -246,38 +246,42 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
                     {evaluation.verdict === 'insufficient' && '素材不足'}
                     {evaluation.verdict === 'unknown' && '尚有素材未登記持有量，無法判斷是否足夠（待確認）'}
                   </p>
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr><th>素材</th><th>需求</th><th>持有量（可編輯）</th><th>尚缺</th><th>狀態</th></tr>
-                      </thead>
-                      <tbody>
-                        {evaluation.rows.map((row) => {
-                          const mat = materialById.get(row.materialId);
-                          return (
-                            <tr key={row.materialId}>
-                              <td>{mat?.name ?? row.materialId}</td>
-                              <td className="num">{row.required.toLocaleString()}</td>
-                              <td>
-                                <QuantityInput
-                                  label={mat?.name ?? row.materialId}
-                                  value={row.owned}
-                                  onCommit={(q) => commitQuantity(row.materialId, q)}
-                                  onClear={() => clearQuantity(row.materialId)}
-                                />
-                              </td>
-                              <td className="num">{row.shortage === null ? '待確認' : row.shortage.toLocaleString()}</td>
-                              <td>
-                                {row.status === 'sufficient' && <span className="status ok">達標</span>}
-                                {row.status === 'insufficient' && <span className="status lack">不足</span>}
-                                {row.status === 'unknown' && <span className="status unknown">待確認</span>}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                  <ul className="req-list">
+                    {evaluation.rows.map((row) => {
+                      const mat = materialById.get(row.materialId);
+                      const name = mat?.name ?? row.materialId;
+                      return (
+                        <li key={row.materialId} className="req-row">
+                          <div className="req-head">
+                            <span className="req-name">{name}</span>
+                            {row.status === 'sufficient' && <span className="status ok">達標</span>}
+                            {row.status === 'insufficient' && <span className="status lack">不足</span>}
+                            {row.status === 'unknown' && <span className="status unknown">待確認</span>}
+                          </div>
+                          <div className="req-stats">
+                            <span><small>需求</small><strong>{row.required.toLocaleString()}</strong></span>
+                            <span>
+                              <small>持有</small>
+                              <strong>{row.owned === undefined ? '未設定' : row.owned.toLocaleString()}</strong>
+                            </span>
+                            <span className={row.shortage !== null && row.shortage > 0 ? 'req-shortage' : undefined}>
+                              <small>尚缺</small>
+                              <strong>{row.shortage === null ? '待確認' : row.shortage.toLocaleString()}</strong>
+                            </span>
+                          </div>
+                          <div className="req-edit">
+                            <span className="req-edit-label">持有量</span>
+                            <QuantityInput
+                              label={name}
+                              value={row.owned}
+                              onCommit={(q) => commitQuantity(row.materialId, q)}
+                              onClear={() => clearQuantity(row.materialId)}
+                            />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </>
               )}
             </>
