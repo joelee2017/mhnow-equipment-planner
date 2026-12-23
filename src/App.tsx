@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { catalog } from './data/catalog';
 import { evaluateRequirement, getRequirement } from './domain/calc';
 import {
@@ -96,6 +96,10 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [currentGrade, setCurrentGrade] = useState<number | null>(null);
   const [targetGrade, setTargetGrade] = useState(10);
+  const [pickerOpen, setPickerOpen] = useState(true);
+  const detailRef = useRef<HTMLDivElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const pendingScrollRef = useRef(false);
 
   const filtered = catalog.equipment.filter(
     (e) =>
@@ -109,7 +113,32 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
     setSelectedId(eq.id);
     setCurrentGrade(current);
     setTargetGrade(target);
+    setPickerOpen(false);
+    pendingScrollRef.current = true;
     apply(addRecent(data, { equipmentId: eq.id, currentGrade: current, targetGrade: target }));
+    // 已選同一件時 state 可能不變、effect 不觸發，直接捲動確保有回饋
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (detailRef.current) {
+          pendingScrollRef.current = false;
+          detailRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }),
+    );
+  };
+
+  // 選取後等清單縮合、詳情渲染完成，再捲到詳情頂部（近期瀏覽同樣適用）
+  useEffect(() => {
+    if (!pendingScrollRef.current || pickerOpen || !selectedId) return;
+    pendingScrollRef.current = false;
+    detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [selectedId, pickerOpen, currentGrade, targetGrade]);
+
+  const reopenPicker = () => {
+    setPickerOpen(true);
+    requestAnimationFrame(() =>
+      pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
   };
 
   const changeGrades = (current: number | null, target: number) => {
@@ -139,7 +168,8 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
                 <button
                   key={r.equipmentId}
                   type="button"
-                  className="chip"
+                  className={eq.id === selectedId ? 'chip active' : 'chip'}
+                  aria-pressed={eq.id === selectedId}
                   onClick={() => choose(eq, r.currentGrade, r.targetGrade)}
                 >
                   {eq.name}（{r.currentGrade === null ? '未製作' : `G${r.currentGrade}`} → G{r.targetGrade}）
@@ -150,6 +180,20 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
         </div>
       )}
 
+      {selected && !pickerOpen ? (
+        <div className="selected-summary">
+          <span className="selected-summary-name">
+            {selected.name}
+            <span className="equipment-meta">
+              {selected.family} · {selected.kind === 'weapon' ? '武器' : '防具'} · {selected.slot}
+            </span>
+          </span>
+          <button type="button" className="change-equipment" onClick={reopenPicker}>
+            更換裝備
+          </button>
+        </div>
+      ) : (
+      <div ref={pickerRef} className="equipment-picker">
       <div className="filters">
         <input
           type="search"
@@ -190,9 +234,11 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
         ))}
         {filtered.length === 0 && <li className="empty">沒有符合的裝備（尚未收錄的裝備不會出現在這裡）</li>}
       </ul>
+      </div>
+      )}
 
       {selected && (
-        <div className="planner-detail">
+        <div className="planner-detail" ref={detailRef}>
           <h2>{selected.name}</h2>
           {selected.note && <p className="note-warn">{selected.note}</p>}
           {selected.minGrade !== null ? (
