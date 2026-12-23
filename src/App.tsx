@@ -15,9 +15,33 @@ import { loadUserData, saveUserData } from './storage';
 import { QuantityInput } from './components/QuantityInput';
 
 const materialById = new Map(catalog.materials.map((m) => [m.id, m]));
-const families = [...new Set(catalog.equipment.map((e) => e.family))];
-const slots = [...new Set(catalog.equipment.map((e) => e.slot))];
 const categories = [...new Set(catalog.materials.map((m) => m.category))];
+
+/** 階層選擇器預算：kind → 家族清單（件數、是否全數資料未齊），家族順序依 catalog */
+type PickerKind = Equipment['kind'];
+const kindLabel = (k: PickerKind) => (k === 'weapon' ? '武器' : '防具');
+const familiesByKind: Record<PickerKind, { family: string; count: number; incomplete: boolean }[]> = {
+  weapon: [],
+  armor: [],
+};
+for (const kind of ['weapon', 'armor'] as const) {
+  const byFamily = new Map<string, Equipment[]>();
+  for (const e of catalog.equipment) {
+    if (e.kind !== kind) continue;
+    const list = byFamily.get(e.family) ?? [];
+    list.push(e);
+    byFamily.set(e.family, list);
+  }
+  familiesByKind[kind] = [...byFamily.entries()].map(([family, list]) => ({
+    family,
+    count: list.length,
+    incomplete: list.every((e) => e.templateId === null),
+  }));
+}
+const kindCounts: Record<PickerKind, number> = {
+  weapon: catalog.equipment.filter((e) => e.kind === 'weapon').length,
+  armor: catalog.equipment.filter((e) => e.kind === 'armor').length,
+};
 
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -86,7 +110,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-10</p>
+        <p>App 版本 2026.12.23-11</p>
       </footer>
     </div>
   );
@@ -103,8 +127,10 @@ interface PageProps {
 
 function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
   const [search, setSearch] = useState('');
-  const [family, setFamily] = useState('');
-  const [slot, setSlot] = useState('');
+  const [familySearch, setFamilySearch] = useState('');
+  const [pickerStep, setPickerStep] = useState<'kind' | 'family' | 'slot'>('kind');
+  const [pickerKind, setPickerKind] = useState<PickerKind | null>(null);
+  const [pickerFamily, setPickerFamily] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [currentGrade, setCurrentGrade] = useState<number | null>(null);
   const [currentLevel, setCurrentLevel] = useState<number | null>(null);
@@ -118,13 +144,43 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
   const pickerRef = useRef<HTMLDivElement>(null);
   const pendingScrollRef = useRef(false);
 
-  const filtered = catalog.equipment.filter(
-    (e) =>
-      (!family || e.family === family) &&
-      (!slot || e.slot === slot) &&
-      (!search || e.name.includes(search) || e.family.includes(search) || e.slot.includes(search)),
-  );
+  const searchResults = search
+    ? catalog.equipment.filter(
+        (e) => e.name.includes(search) || e.family.includes(search) || e.slot.includes(search),
+      )
+    : [];
+  const familyTiles = pickerKind
+    ? familiesByKind[pickerKind].filter((f) => !familySearch || f.family.includes(familySearch))
+    : [];
+  const slotTiles =
+    pickerKind && pickerFamily
+      ? catalog.equipment.filter((e) => e.kind === pickerKind && e.family === pickerFamily)
+      : [];
   const selected = catalog.equipment.find((e) => e.id === selectedId) ?? null;
+
+  const scrollPickerTop = () =>
+    requestAnimationFrame(() =>
+      pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  const goKind = () => {
+    setPickerStep('kind');
+    setPickerKind(null);
+    setPickerFamily(null);
+    setFamilySearch('');
+    scrollPickerTop();
+  };
+  const goFamily = (kind: PickerKind) => {
+    setPickerKind(kind);
+    setPickerFamily(null);
+    setFamilySearch('');
+    setPickerStep('family');
+    scrollPickerTop();
+  };
+  const goSlot = (family: string) => {
+    setPickerFamily(family);
+    setPickerStep('slot');
+    scrollPickerTop();
+  };
 
   const choose = (
     eq: Equipment,
@@ -162,10 +218,20 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
   }, [selectedId, pickerOpen, currentGrade, currentLevel, targetGrade, targetLevel]);
 
   const reopenPicker = () => {
+    // 回到已選裝備的種類層（同家族換種類最快），麵包屑可一鍵跳回上層或首頁
+    if (selected) {
+      setPickerKind(selected.kind);
+      setPickerFamily(selected.family);
+      setPickerStep('slot');
+    } else {
+      setPickerStep('kind');
+      setPickerKind(null);
+      setPickerFamily(null);
+    }
+    setSearch('');
+    setFamilySearch('');
     setPickerOpen(true);
-    requestAnimationFrame(() =>
-      pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-    );
+    scrollPickerTop();
   };
 
   const changeGrades = (
@@ -224,7 +290,7 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
 
   return (
     <section aria-label="裝備規劃">
-      {data.recentEquipment.length > 0 && (!selected || pickerOpen) && (
+      {data.recentEquipment.length > 0 && (!selected || pickerOpen) && pickerStep === 'kind' && (
         <div className="recent">
           <div className="chip-row chip-scroll" aria-label="近期瀏覽">
             <span className="chip-scroll-label">近期</span>
@@ -261,49 +327,138 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
         </div>
       ) : (
       <div ref={pickerRef} className="equipment-picker">
-      <div className="filters picker-filters">
-        <input
-          type="search"
-          placeholder="搜尋裝備／魔物／種類"
-          aria-label="搜尋裝備"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select aria-label="依魔物篩選" value={family} onChange={(e) => setFamily(e.target.value)}>
-          <option value="">全部魔物</option>
-          {families.map((f) => (
-            <option key={f} value={f}>{f}</option>
-          ))}
-        </select>
-        <select aria-label="依武器種類或防具部位篩選" value={slot} onChange={(e) => setSlot(e.target.value)}>
-          <option value="">全部種類／部位</option>
-          {slots.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-      </div>
+        {pickerStep === 'kind' && (
+          <>
+            <div className="picker-search">
+              <input
+                type="search"
+                placeholder="搜尋裝備名／魔物／種類（捷徑）"
+                aria-label="搜尋裝備"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            {search ? (
+              <>
+                <ul className="equipment-list">
+                  {searchResults.slice(0, 30).map((eq) => (
+                    <li key={eq.id}>
+                      <button
+                        type="button"
+                        className={eq.id === selectedId ? 'equipment active' : 'equipment'}
+                        onClick={() => choose(eq, null, null, eq.maxGrade, 5)}
+                      >
+                        <span className="equipment-name">{eq.name}</span>
+                        <span className="equipment-meta">
+                          {eq.family} · {kindLabel(eq.kind)} · {eq.slot}
+                          {eq.templateId === null && <span className="badge-warn">資料未齊</span>}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                  {searchResults.length === 0 && (
+                    <li className="empty">沒有符合的裝備（尚未收錄的裝備不會出現在這裡）</li>
+                  )}
+                </ul>
+                {searchResults.length > 30 && (
+                  <p className="hint">共 {searchResults.length} 件，先顯示前 30 件；多打幾個字縮小範圍。</p>
+                )}
+              </>
+            ) : (
+              <div className="kind-grid">
+                {(['weapon', 'armor'] as const).map((kind) => (
+                  <button key={kind} type="button" className="kind-tile" onClick={() => goFamily(kind)}>
+                    <span className="kind-tile-name">{kindLabel(kind)}</span>
+                    <span className="equipment-meta">
+                      {familiesByKind[kind].length} 個家族 · {kindCounts[kind]} 件
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
 
-      <ul className="equipment-list">
-        {filtered.slice(0, 30).map((eq) => (
-          <li key={eq.id}>
-            <button
-              type="button"
-              className={eq.id === selectedId ? 'equipment active' : 'equipment'}
-              onClick={() => choose(eq, null, null, eq.maxGrade, 5)}
-            >
-              <span className="equipment-name">{eq.name}</span>
-              <span className="equipment-meta">
-                {eq.family} · {eq.kind === 'weapon' ? '武器' : '防具'} · {eq.slot}
-                {eq.templateId === null && <span className="badge-warn">資料未齊</span>}
-              </span>
-            </button>
-          </li>
-        ))}
-        {filtered.length === 0 && <li className="empty">沒有符合的裝備（尚未收錄的裝備不會出現在這裡）</li>}
-      </ul>
-      {filtered.length > 30 && (
-        <p className="hint">共 {filtered.length} 件，先顯示前 30 件；用搜尋或篩選縮小範圍。</p>
-      )}
+        {pickerStep === 'family' && pickerKind && (
+          <>
+            <div className="picker-nav">
+              <button type="button" className="back-btn" onClick={goKind} aria-label="返回上一層">
+                ← 返回
+              </button>
+              <nav className="breadcrumb" aria-label="選擇路徑">
+                <button type="button" className="crumb" onClick={goKind}>全部</button>
+                <span className="crumb-sep">›</span>
+                <span className="crumb current">{kindLabel(pickerKind)}</span>
+                <span className="crumb-sep">›</span>
+                <span className="crumb-hint">選魔物</span>
+              </nav>
+            </div>
+            <div className="picker-search">
+              <input
+                type="search"
+                placeholder="搜尋魔物名快速定位"
+                aria-label="搜尋魔物"
+                value={familySearch}
+                onChange={(e) => setFamilySearch(e.target.value)}
+              />
+            </div>
+            <ul className="family-grid">
+              {familyTiles.map((f) => (
+                <li key={f.family}>
+                  <button type="button" className="family-tile" onClick={() => goSlot(f.family)}>
+                    <span className="family-tile-name">{f.family}</span>
+                    <span className="equipment-meta">
+                      {f.count} 件
+                      {f.incomplete && <span className="badge-warn">資料未齊</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {familyTiles.length === 0 && <li className="empty">沒有符合的魔物</li>}
+            </ul>
+          </>
+        )}
+
+        {pickerStep === 'slot' && pickerKind && pickerFamily && (
+          <>
+            <div className="picker-nav">
+              <button
+                type="button"
+                className="back-btn"
+                onClick={() => goFamily(pickerKind)}
+                aria-label="返回上一層"
+              >
+                ← 返回
+              </button>
+              <nav className="breadcrumb" aria-label="選擇路徑">
+                <button type="button" className="crumb" onClick={goKind}>全部</button>
+                <span className="crumb-sep">›</span>
+                <button type="button" className="crumb" onClick={() => goFamily(pickerKind)}>
+                  {kindLabel(pickerKind)}
+                </button>
+                <span className="crumb-sep">›</span>
+                <span className="crumb current">{pickerFamily}</span>
+              </nav>
+            </div>
+            <ul className="equipment-list">
+              {slotTiles.map((eq) => (
+                <li key={eq.id}>
+                  <button
+                    type="button"
+                    className={eq.id === selectedId ? 'equipment slot-tile active' : 'equipment slot-tile'}
+                    onClick={() => choose(eq, null, null, eq.maxGrade, 5)}
+                  >
+                    <span className="equipment-name">{eq.slot}</span>
+                    <span className="equipment-meta">
+                      {eq.name}
+                      {eq.templateId === null && <span className="badge-warn">資料未齊</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
       )}
 
