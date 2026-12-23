@@ -254,6 +254,11 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
   border: 1px solid var(--border); border-radius: 8px; background: #fff;
   font-variant-numeric: tabular-nums;
 }
+.qty-quick {
+  height: 44px; flex: none; padding: 0 8px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+  font-weight: 600; font-size: 0.88rem; font-variant-numeric: tabular-nums;
+}
 .qty-saved .qty-input { background: var(--ok-bg); transition: background 0.3s; }
 .qty-clear {
   height: 44px; flex: none; padding: 0 6px; border: none; background: none;
@@ -407,3 +412,63 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* 更新數量模式：計畫驅動清單，一種一列大輸入框＋快捷增量 */
+.inv-update-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px;
+}
+.inv-update-btn { min-height: 40px; }
+.inv-update-hint { flex: 1; min-width: 0; font-size: 0.8rem; }
+
+.update-head {
+  position: sticky; top: 4px; z-index: 6;
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 0; background: var(--bg);
+}
+.update-title { font-weight: 700; font-size: 1.02rem; white-space: nowrap; }
+.update-progress {
+  flex: 1; min-width: 0; color: var(--muted); font-size: 0.85rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.update-head .change-equipment { min-height: 40px; }
+.update-hint { margin: 2px 0 8px; font-size: 0.82rem; }
+.update-fallback { margin: 6px 0 8px; font-size: 0.88rem; }
+
+.update-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.update-row {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 8px 10px;
+}
+.update-row.confirmed { border-color: var(--ok); }
+.update-row-main {
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name input" "meta input";
+  column-gap: 10px; align-items: center;
+}
+.update-name {
+  grid-area: name; min-width: 0; font-weight: 700; font-size: 1rem; line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.update-check { color: var(--ok); margin-left: 6px; }
+.update-meta {
+  grid-area: meta; min-width: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.35;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.update-input {
+  grid-area: input; width: 104px; max-width: 104px; height: 52px; padding: 6px 10px;
+  text-align: right; font-size: 1.15rem; font-weight: 600;
+  border: 1px solid var(--border); border-radius: 10px; background: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.update-row.confirmed .update-input { background: var(--ok-bg); }
+.update-row-actions { display: flex; gap: 6px; margin-top: 8px; }
+.update-quick {
+  flex: 1; min-width: 0; min-height: 44px; padding: 4px 2px; border-radius: 9px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg); color: var(--ink);
+  font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.update-next {
+  flex: 1.4; min-width: 0; min-height: 44px; padding: 4px 2px; border-radius: 9px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font-weight: 700;
+}
+.update-invalid { margin: 6px 0 0; color: var(--lack); font-size: 0.85rem; font-weight: 600; }

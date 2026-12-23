@@ -2,13 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { catalog } from './data/catalog';
 import {
   aggregateRequirements,
+  collectPlanUpdateEntries,
   evaluateRequirement,
   getRequirement,
+  parseQuantityInput,
+  staleInventoryEntries,
   ZENNY_ID,
+  type PlanUpdateEntry,
   type RequirementRow,
   type Verdict,
 } from './domain/calc';
 import {
+  addInventoryQuantity,
   addRecent,
   clearInventoryEntry,
   createPlan,
@@ -127,7 +132,7 @@ export default function App() {
           <PlansPage data={data} apply={apply} commitQuantity={commitQuantity} clearQuantity={clearQuantity} />
         )}
         {page === 'inventory' && (
-          <InventoryPage data={data} commitQuantity={commitQuantity} clearQuantity={clearQuantity} />
+          <InventoryPage data={data} apply={apply} commitQuantity={commitQuantity} clearQuantity={clearQuantity} />
         )}
         <SettingsSection data={data} apply={apply} />
       </main>
@@ -138,7 +143,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-13</p>
+        <p>App 版本 2026.12.23-14</p>
       </footer>
     </div>
   );
@@ -853,6 +858,282 @@ function AddToPlan({
   );
 }
 
+/* ---------------- 更新數量模式（計畫驅動） ---------------- */
+
+/**
+ * 更新清單快照：進入模式（或切換計畫範圍）時凍結順序，
+ * 更新後 updatedAt 改變也不跳列；無計畫需求素材時 fallback 列最舊已登記。
+ */
+function buildUpdateSnapshot(data: UserData, planId: string | null) {
+  const entries = collectPlanUpdateEntries(catalog, data.plans, data.inventory, planId ?? undefined);
+  if (entries.length > 0) return { entries, fallback: false };
+  return { entries: staleInventoryEntries(catalog, data.inventory), fallback: true };
+}
+
+interface UpdateRowProps {
+  entry: PlanUpdateEntry;
+  /** 即時庫存值（寫入後更新）；undefined = 未登記 */
+  owned: number | undefined;
+  updatedAt: string | null;
+  changed: boolean;
+  confirmed: boolean;
+  isLast: boolean;
+  inputRef: (el: HTMLInputElement | null) => void;
+  onCommit: (quantity: number) => boolean;
+  onQuick: (delta: number) => void;
+  onAdvance: () => void;
+}
+
+function UpdateRow({ entry, owned, updatedAt, changed, confirmed, isLast, inputRef, onCommit, onQuick, onAdvance }: UpdateRowProps) {
+  const name = materialById.get(entry.materialId)?.name ?? entry.materialId;
+  const [text, setText] = useState(owned === undefined ? '' : String(owned));
+  const [invalid, setInvalid] = useState(false);
+  const focused = useRef(false);
+
+  // 快捷增減／外部寫入後同步輸入框（聚焦中不覆寫）
+  useEffect(() => {
+    if (!focused.current) setText(owned === undefined ? '' : String(owned));
+  }, [owned]);
+
+  /** 提交輸入框總數；空白視為跳過不登記。回傳是否可前進下一列 */
+  const commitText = (): boolean => {
+    const parsed = parseQuantityInput(text);
+    if (!parsed.ok) {
+      if (parsed.reason === 'invalid') {
+        setInvalid(true);
+        return false;
+      }
+      setInvalid(false);
+      return true;
+    }
+    setInvalid(false);
+    return onCommit(parsed.value);
+  };
+
+  return (
+    <li className={`update-row${confirmed ? ' confirmed' : ''}`}>
+      <div className="update-row-main">
+        <span className="update-name">
+          {name}
+          {changed && (
+            <span className="update-check" aria-label="本次已改動">
+              ✓
+            </span>
+          )}
+        </span>
+        <span className="update-meta">
+          {entry.required !== null && <>計畫需求 {entry.required.toLocaleString()} · </>}
+          {owned === undefined ? '未登記' : `目前 ${owned.toLocaleString()}`}
+          {updatedAt && <> · {fmtGroupTime(updatedAt)} 更新</>}
+        </span>
+        <input
+          ref={inputRef}
+          className="update-input"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          enterKeyHint={isLast ? 'done' : 'next'}
+          aria-label={`${name} 新總數`}
+          placeholder="未登記"
+          value={text}
+          onFocus={(e) => {
+            focused.current = true;
+            e.target.select();
+          }}
+          onChange={(e) => {
+            setText(e.target.value);
+            setInvalid(false);
+          }}
+          onBlur={() => {
+            focused.current = false;
+            // 失焦只提交有效輸入，不前進；空白不登記、格式錯誤恢復原值
+            const parsed = parseQuantityInput(text);
+            if (parsed.ok && parsed.value !== owned) onCommit(parsed.value);
+            else if (!parsed.ok && parsed.reason === 'invalid') setText(owned === undefined ? '' : String(owned));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (commitText()) onAdvance();
+            }
+          }}
+        />
+      </div>
+      <div className="update-row-actions">
+        {[1, 10, 50].map((delta) => (
+          <button
+            key={delta}
+            type="button"
+            className="update-quick"
+            aria-label={`${name} 增加 ${delta}`}
+            onClick={() => onQuick(delta)}
+          >
+            +{delta}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="update-next"
+          aria-label={isLast ? `${name} 確認並完成` : `${name} 確認並下一種`}
+          onClick={() => {
+            if (commitText()) onAdvance();
+          }}
+        >
+          {isLast ? '完成' : '下一種 →'}
+        </button>
+      </div>
+      {invalid && (
+        <p className="update-invalid" role="alert">
+          請輸入非負整數，或清空跳過此種。
+        </p>
+      )}
+    </li>
+  );
+}
+
+interface UpdateQuantitiesProps {
+  data: UserData;
+  apply: (next: UserData) => boolean;
+  /** null = 全部計畫；指定計畫 id = 只更新該計畫素材 */
+  initialPlanId: string | null;
+  onDone: () => void;
+}
+
+/**
+ * 計畫驅動更新清單：只列計畫彙總需求出現的素材＋ZENNY（去重），
+ * 最後更新舊→新（未登記最前），一種一列填新總數或 +1/+10/+50 增量，
+ * Enter／下一種自動跳列；寫入即時存共用庫存。
+ */
+function UpdateQuantitiesPage({ data, apply, initialPlanId, onDone }: UpdateQuantitiesProps) {
+  const [scopePlanId, setScopePlanId] = useState<string | null>(initialPlanId);
+  const [snapshot, setSnapshot] = useState(() => buildUpdateSnapshot(data, initialPlanId));
+  const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(new Set());
+  const [changed, setChanged] = useState<ReadonlySet<string>>(new Set());
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const doneRef = useRef<HTMLButtonElement>(null);
+
+  const { entries, fallback } = snapshot;
+  const initialOwned = useMemo(
+    () => new Map(entries.map((e) => [e.materialId, e.owned])),
+    [entries],
+  );
+
+  const changeScope = (planId: string | null) => {
+    setScopePlanId(planId);
+    setSnapshot(buildUpdateSnapshot(data, planId));
+    setConfirmed(new Set());
+    setChanged(new Set());
+    inputRefs.current = [];
+  };
+
+  const mark = (materialId: string, newValue: number) => {
+    setConfirmed((prev) => new Set(prev).add(materialId));
+    if (newValue !== initialOwned.get(materialId)) {
+      setChanged((prev) => new Set(prev).add(materialId));
+    }
+  };
+
+  const commit = (materialId: string, quantity: number): boolean => {
+    const ok = apply(setInventoryQuantity(data, materialId, quantity));
+    if (ok) mark(materialId, quantity);
+    return ok;
+  };
+
+  const quick = (materialId: string, delta: number) => {
+    const next = Math.max((data.inventory[materialId]?.quantity ?? 0) + delta, 0);
+    if (apply(addInventoryQuantity(data, materialId, delta))) mark(materialId, next);
+  };
+
+  const advance = (index: number) => {
+    const next = inputRefs.current[index + 1];
+    if (next) {
+      next.focus();
+      next.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } else {
+      doneRef.current?.focus();
+      doneRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  };
+
+  return (
+    <section aria-label="更新數量">
+      <div className="update-head">
+        <button type="button" className="back-btn" onClick={onDone} aria-label="結束更新並返回">
+          ← 返回
+        </button>
+        <span className="update-title">更新數量</span>
+        <span className="update-progress" aria-live="polite">
+          已確認 {confirmed.size}/{entries.length}
+          {changed.size > 0 && ` · 改動 ${changed.size}`}
+        </span>
+        <button type="button" ref={doneRef} className="change-equipment" onClick={onDone}>
+          完成
+        </button>
+      </div>
+
+      {data.plans.length > 0 && (
+        <div className="chip-row chip-scroll" role="group" aria-label="更新範圍">
+          <button
+            type="button"
+            className={scopePlanId === null ? 'chip active' : 'chip'}
+            aria-pressed={scopePlanId === null}
+            onClick={() => changeScope(null)}
+          >
+            全部計畫
+          </button>
+          {data.plans.map((plan) => (
+            <button
+              key={plan.id}
+              type="button"
+              className={scopePlanId === plan.id ? 'chip active' : 'chip'}
+              aria-pressed={scopePlanId === plan.id}
+              onClick={() => changeScope(plan.id)}
+            >
+              {plan.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {fallback ? (
+        <p className="note-warn update-fallback">
+          {entries.length > 0
+            ? '目前沒有計畫需求素材，先列最久沒更新的已登記素材。建立計畫後，這裡會只列計畫用得到的素材。'
+            : '尚無計畫、也還沒有登記過素材。先到「計畫」建立一組計畫（例如同一隻魔物的武防），再回來更新數量最省時間。'}
+        </p>
+      ) : (
+        <p className="hint update-hint">
+          只列計畫用得到的素材，依最後更新舊→新排（未登記最前）。填新總數按 Enter 跳下一種，或用 +1/+10/+50 只記狩獵增量；寫入即時同步共用倉庫。
+        </p>
+      )}
+
+      {entries.length > 0 && (
+        <ul className="update-list">
+          {entries.map((entry, index) => {
+            const live = data.inventory[entry.materialId];
+            return (
+              <UpdateRow
+                key={entry.materialId}
+                entry={entry}
+                owned={live?.quantity}
+                updatedAt={live?.updatedAt ?? null}
+                changed={changed.has(entry.materialId)}
+                confirmed={confirmed.has(entry.materialId)}
+                isLast={index === entries.length - 1}
+                inputRef={(el) => {
+                  inputRefs.current[index] = el;
+                }}
+                onCommit={(q) => commit(entry.materialId, q)}
+                onQuick={(delta) => quick(entry.materialId, delta)}
+                onAdvance={() => advance(index)}
+              />
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /* ---------------- 計畫分頁 ---------------- */
 
 /** 計畫彙總狀態摘要（列表磚與詳情共用計算） */
@@ -873,6 +1154,19 @@ function PlansPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
   const [showCreate, setShowCreate] = useState(false);
   const [createName, setCreateName] = useState('');
   const [createFamily, setCreateFamily] = useState('');
+  // 更新數量模式：undefined = 關閉，null = 全部計畫，字串 = 單一計畫
+  const [updatePlanId, setUpdatePlanId] = useState<string | null | undefined>(undefined);
+
+  if (updatePlanId !== undefined) {
+    return (
+      <UpdateQuantitiesPage
+        data={data}
+        apply={apply}
+        initialPlanId={updatePlanId}
+        onDone={() => setUpdatePlanId(undefined)}
+      />
+    );
+  }
 
   const openPlan = data.plans.find((p) => p.id === openPlanId) ?? null;
   if (openPlan) {
@@ -885,6 +1179,7 @@ function PlansPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
         commitQuantity={commitQuantity}
         clearQuantity={clearQuantity}
         onBack={() => setOpenPlanId(null)}
+        onUpdateQuantities={() => setUpdatePlanId(openPlan.id)}
       />
     );
   }
@@ -905,6 +1200,9 @@ function PlansPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
     <section aria-label="計畫清單">
       <div className="plan-list-head">
         <span className="plan-list-title">我的計畫（{data.plans.length} 組）</span>
+        <button type="button" className="add-to-plan-btn" onClick={() => setUpdatePlanId(null)}>
+          更新數量
+        </button>
         <button
           type="button"
           className="change-equipment"
@@ -998,7 +1296,8 @@ function PlanDetail({
   commitQuantity,
   clearQuantity,
   onBack,
-}: PageProps & { plan: Plan; onBack: () => void }) {
+  onUpdateQuantities,
+}: PageProps & { plan: Plan; onBack: () => void; onUpdateQuantities: () => void }) {
   const [renaming, setRenaming] = useState(false);
   const [nameInput, setNameInput] = useState(plan.name);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -1030,6 +1329,9 @@ function PlanDetail({
           {plan.family ? `${plan.family} · ` : ''}
           {plan.items.length} 件 · 更新 {fmtGroupTime(plan.updatedAt)}
         </span>
+        <button type="button" className="add-to-plan-btn" onClick={onUpdateQuantities}>
+          更新數量
+        </button>
       </div>
 
       <div className="plan-detail-head">
@@ -1215,7 +1517,7 @@ function PlanDetail({
 
 /* ---------------- 素材倉庫頁 ---------------- */
 
-function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 'apply'>) {
+function InventoryPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortMode>('default');
@@ -1223,6 +1525,7 @@ function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 
   const [registeredOnly, setRegisteredOnly] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [expandedTileId, setExpandedTileId] = useState<string | null>(null);
+  const [updating, setUpdating] = useState(false);
 
   const visible = useMemo(() => {
     const list = catalog.materials.filter(
@@ -1262,8 +1565,20 @@ function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 
   const isExpanded = (cat: string) =>
     search !== '' || category !== '' || registeredOnly || (expanded[cat] ?? false);
 
+  if (updating) {
+    return (
+      <UpdateQuantitiesPage data={data} apply={apply} initialPlanId={null} onDone={() => setUpdating(false)} />
+    );
+  }
+
   return (
     <section aria-label="素材倉庫">
+      <div className="inv-update-bar">
+        <button type="button" className="change-equipment inv-update-btn" onClick={() => setUpdating(true)}>
+          更新數量（只列計畫素材）
+        </button>
+        <span className="hint inv-update-hint">狩獵回來逐種確認，舊的先更新</span>
+      </div>
       <div className="filters inv-filters inv-category-row">
         <select aria-label="素材分類" value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">全部分類（{categories.length} 組）</option>

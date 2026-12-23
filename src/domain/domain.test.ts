@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { catalog } from '../data/catalog';
-import { aggregateRequirements, evaluateRequirement, getRequirement, parseQuantityInput } from './calc';
+import {
+  aggregateRequirements,
+  collectPlanUpdateEntries,
+  evaluateRequirement,
+  getRequirement,
+  parseQuantityInput,
+  staleInventoryEntries,
+} from './calc';
 import { emptyUserData, type PlanItem } from './types';
 import {
+  addInventoryQuantity,
   addRecent,
   clearInventoryEntry,
   createPlan,
@@ -497,5 +505,94 @@ describe('計畫清單彙總', () => {
       expect(dup.data.plans[0].items).toHaveLength(1);
       expect(dup.data.plans[0].items[0].targetGrade).toBe(9);
     }
+  });
+});
+
+describe('計畫驅動更新清單與快速增減', () => {
+  const item = (equipmentId: string): PlanItem => ({
+    equipmentId,
+    currentGrade: null,
+    currentLevel: null,
+    targetGrade: 10,
+    targetLevel: 5,
+  });
+  const planA = {
+    id: 'plan-a',
+    name: '冰牙計畫',
+    items: [item(bariothHbg.id), item(bariothArmor.id)],
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
+  const planB = {
+    id: 'plan-b',
+    name: '冰牙武器',
+    items: [item(bariothHbg.id)],
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
+
+  it('彙總素材去重（含 ZENNY），未登記最前、其餘最後更新舊→新', () => {
+    const inventory = {
+      zenny: { quantity: 1000, updatedAt: '2026-12-20T10:00:00+08:00' },
+      'barioth-claw': { quantity: 5, updatedAt: '2026-12-22T10:00:00+08:00' },
+      'iron-ore': { quantity: 9, updatedAt: '2026-12-21T10:00:00+08:00' },
+    };
+    const entries = collectPlanUpdateEntries(catalog, [planA, planB], inventory);
+    const ids = entries.map((e) => e.materialId);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain('zenny');
+    // 未登記全部排在已登記之前
+    const firstRegistered = entries.findIndex((e) => e.updatedAt !== null);
+    expect(entries.slice(0, firstRegistered).every((e) => e.owned === undefined)).toBe(true);
+    // 已登記依最後更新舊→新
+    expect(entries.slice(firstRegistered).map((e) => e.materialId)).toEqual([
+      'zenny',
+      'iron-ore',
+      'barioth-claw',
+    ]);
+    // 需求量為兩組計畫加總（同裝備跨計畫各算一份需求，素材只列一次）
+    const expected = aggregateRequirements(catalog, [...planA.items, ...planB.items]).items;
+    for (const e of entries) {
+      expect(e.required).toBe(expected.find((i) => i.materialId === e.materialId)?.quantity);
+    }
+  });
+
+  it('可只列單一計畫；無計畫或計畫無裝備回空清單', () => {
+    const only = collectPlanUpdateEntries(catalog, [planA, planB], {}, planB.id);
+    const expected = aggregateRequirements(catalog, planB.items).items;
+    expect(only.map((e) => e.materialId).sort()).toEqual(expected.map((i) => i.materialId).sort());
+    expect(collectPlanUpdateEntries(catalog, [], {})).toEqual([]);
+    expect(collectPlanUpdateEntries(catalog, [{ ...planA, items: [] }], {})).toEqual([]);
+  });
+
+  it('fallback：已登記素材最舊先列，排除未知 id 並套用上限', () => {
+    const inventory = {
+      zenny: { quantity: 1, updatedAt: '2026-12-22T10:00:00+08:00' },
+      'iron-ore': { quantity: 2, updatedAt: '2026-12-20T10:00:00+08:00' },
+      'barioth-claw': { quantity: 3, updatedAt: '2026-12-21T10:00:00+08:00' },
+      'not-a-material': { quantity: 4, updatedAt: '2026-12-19T10:00:00+08:00' },
+    };
+    const entries = staleInventoryEntries(catalog, inventory, 2);
+    expect(entries.map((e) => e.materialId)).toEqual(['iron-ore', 'barioth-claw']);
+    expect(entries.every((e) => e.required === null)).toBe(true);
+    expect(staleInventoryEntries(catalog, {})).toEqual([]);
+  });
+
+  it('快速增減：未登記 +10 視為從 0 登記，已登記 +50 累加並更新時間', () => {
+    const empty = emptyUserData(NOW);
+    const added = addInventoryQuantity(empty, 'iron-ore', 10, NOW);
+    expect(added.inventory['iron-ore']).toEqual({ quantity: 10, updatedAt: NOW });
+    const more = addInventoryQuantity(added, 'iron-ore', 50, '2026-12-23T11:00:00+08:00');
+    expect(more.inventory['iron-ore'].quantity).toBe(60);
+    expect(more.inventory['iron-ore'].updatedAt).toBe('2026-12-23T11:00:00+08:00');
+    expect(empty.inventory).toEqual({}); // 不改原物件
+  });
+
+  it('快速增減：未登記負增量不登記（維持未設定≠0），減過頭夾 0，非整數拋錯', () => {
+    const empty = emptyUserData(NOW);
+    expect(addInventoryQuantity(empty, 'iron-ore', -1, NOW)).toBe(empty);
+    const five = setInventoryQuantity(empty, 'iron-ore', 5, NOW);
+    expect(addInventoryQuantity(five, 'iron-ore', -50, NOW).inventory['iron-ore'].quantity).toBe(0);
+    expect(() => addInventoryQuantity(empty, 'iron-ore', 1.5, NOW)).toThrow();
   });
 });

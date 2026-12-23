@@ -88,6 +88,18 @@ export function QuantityInput({ label, value, onCommit, onClear, compact = false
           ＋
         </button>
       )}
+      {!compact &&
+        [10, 50].map((delta) => (
+          <button
+            key={delta}
+            type="button"
+            className="qty-quick"
+            aria-label={`${label} 增加 ${delta}`}
+            onClick={() => step(delta)}
+          >
+            +{delta}
+          </button>
+        ))}
       {!compact && value !== undefined && (
         <button
           type="button"

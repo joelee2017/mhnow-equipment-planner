@@ -26,6 +26,29 @@ export function setInventoryQuantity(
   };
 }
 
+/**
+ * 快速增減：在目前值上加 delta（狩獵後只記增量）。
+ * 未登記視為從 0 加並登記（+ 快捷會登記）；結果不低於 0。
+ * 未登記且 delta 為負時不登記、回傳原資料（維持未設定 ≠ 0）。
+ */
+export function addInventoryQuantity(
+  data: UserData,
+  materialId: string,
+  delta: number,
+  now = new Date().toISOString(),
+): UserData {
+  if (!Number.isSafeInteger(delta)) throw new Error('增減量必須是整數');
+  const entry = data.inventory[materialId];
+  if (!entry && delta < 0) return data;
+  const quantity = Math.max((entry?.quantity ?? 0) + delta, 0);
+  if (!Number.isSafeInteger(quantity)) throw new Error('數量超出可表示範圍');
+  return {
+    ...data,
+    inventory: { ...data.inventory, [materialId]: { quantity, updatedAt: now } },
+    lastModifiedAt: now,
+  };
+}
+
 /** 批次登記：只把未登記的素材登記為 0，已登記的不動 */
 export function registerMissingAsZero(
   data: UserData,

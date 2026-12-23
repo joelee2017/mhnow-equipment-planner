@@ -1,4 +1,4 @@
-import type { Catalog, Equipment, GradeLevel, InventoryEntry, PlanItem } from './types';
+import type { Catalog, Equipment, GradeLevel, InventoryEntry, Plan, PlanItem } from './types';
 
 export const ZENNY_ID = 'zenny';
 
@@ -147,4 +147,85 @@ export function parseQuantityInput(
   const value = Number(trimmed);
   if (!Number.isSafeInteger(value)) return { ok: false, reason: 'invalid' };
   return { ok: true, value };
+}
+
+/* ---------------- 計畫驅動更新清單 ---------------- */
+
+export interface PlanUpdateEntry {
+  materialId: string;
+  /** 計畫彙總需求；fallback（無計畫）時為 null */
+  required: number | null;
+  /** undefined = 未登記（與 0 不同） */
+  owned: number | undefined;
+  /** 最後更新時間 ISO；未登記為 null */
+  updatedAt: string | null;
+}
+
+/**
+ * 更新清單排序：未登記最前，其餘最後更新時間舊→新（最舊的先更新），
+ * 同時間依 catalog 素材順序穩定排列。
+ */
+function sortUpdateEntries(
+  catalog: Catalog,
+  entries: PlanUpdateEntry[],
+): PlanUpdateEntry[] {
+  const order = new Map(catalog.materials.map((m, i) => [m.id, i]));
+  return [...entries].sort((a, b) => {
+    if ((a.updatedAt === null) !== (b.updatedAt === null)) return a.updatedAt === null ? -1 : 1;
+    if (a.updatedAt !== null && b.updatedAt !== null) {
+      const diff = Date.parse(a.updatedAt) - Date.parse(b.updatedAt);
+      if (diff !== 0) return diff;
+    }
+    return (order.get(a.materialId) ?? 999) - (order.get(b.materialId) ?? 999);
+  });
+}
+
+const toUpdateEntry = (
+  materialId: string,
+  required: number | null,
+  inventory: Record<string, InventoryEntry>,
+): PlanUpdateEntry => {
+  const entry = inventory[materialId];
+  return {
+    materialId,
+    required,
+    owned: entry?.quantity,
+    updatedAt: entry?.updatedAt ?? null,
+  };
+};
+
+/**
+ * 計畫驅動更新清單：所有計畫（或指定單一計畫）彙總需求中出現的素材＋ZENNY，去重。
+ * 需求量為各計畫裝備需求加總；資料未齊裝備不計入（與彙總一致）。
+ */
+export function collectPlanUpdateEntries(
+  catalog: Catalog,
+  plans: Plan[],
+  inventory: Record<string, InventoryEntry>,
+  planId?: string,
+): PlanUpdateEntry[] {
+  const selected = planId ? plans.filter((p) => p.id === planId) : plans;
+  const items = selected.flatMap((p) => p.items);
+  if (items.length === 0) return [];
+  const aggregate = aggregateRequirements(catalog, items);
+  return sortUpdateEntries(
+    catalog,
+    aggregate.items.map((item) => toUpdateEntry(item.materialId, item.quantity, inventory)),
+  );
+}
+
+/**
+ * 無計畫（或計畫無需求素材）時的 fallback：已登記素材中最舊的先列，
+ * 讓使用者至少能刷新最久沒更新的數量。
+ */
+export function staleInventoryEntries(
+  catalog: Catalog,
+  inventory: Record<string, InventoryEntry>,
+  limit = 30,
+): PlanUpdateEntry[] {
+  const known = new Set(catalog.materials.map((m) => m.id));
+  const entries = Object.keys(inventory)
+    .filter((id) => known.has(id))
+    .map((id) => toUpdateEntry(id, null, inventory));
+  return sortUpdateEntries(catalog, entries).slice(0, limit);
 }
