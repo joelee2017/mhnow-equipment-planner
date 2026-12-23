@@ -1,0 +1,503 @@
+import { useMemo, useRef, useState } from 'react';
+import { catalog } from './data/catalog';
+import { evaluateRequirement, getRequirement } from './domain/calc';
+import {
+  addRecent,
+  clearInventoryEntry,
+  parseImportText,
+  setInventoryQuantity,
+  type ImportResult,
+} from './domain/userData';
+import type { Equipment, UserData } from './domain/types';
+import { loadUserData, saveUserData } from './storage';
+import { QuantityInput } from './components/QuantityInput';
+
+const materialById = new Map(catalog.materials.map((m) => [m.id, m]));
+const families = [...new Set(catalog.equipment.map((e) => e.family))];
+const slots = [...new Set(catalog.equipment.map((e) => e.slot))];
+const categories = [...new Set(catalog.materials.map((m) => m.category))];
+
+const fmtTime = (iso: string) =>
+  new Date(iso).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+type Page = 'planner' | 'inventory';
+type SortMode = 'default' | 'rarity-asc' | 'rarity-desc' | 'qty-asc' | 'qty-desc' | 'unregistered-first';
+
+export default function App() {
+  const [page, setPage] = useState<Page>('planner');
+  const [data, setData] = useState<UserData>(() => loadUserData());
+  const [saveError, setSaveError] = useState(false);
+
+  /** 套用新資料並持久化；回傳是否儲存成功 */
+  const apply = (next: UserData): boolean => {
+    setData(next);
+    const ok = saveUserData(next);
+    setSaveError(!ok);
+    return ok;
+  };
+
+  const commitQuantity = (materialId: string, quantity: number) =>
+    apply(setInventoryQuantity(data, materialId, quantity));
+  const clearQuantity = (materialId: string) => apply(clearInventoryEntry(data, materialId));
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <h1>MHNow 裝備規劃</h1>
+        <p className="subtitle">非官方自用工具 · 階級對階級計算（每階為 Lv1–Lv5 合計）</p>
+        <nav className="tabs" aria-label="主要頁面">
+          <button type="button" className={page === 'planner' ? 'tab active' : 'tab'} onClick={() => setPage('planner')}>
+            裝備規劃
+          </button>
+          <button type="button" className={page === 'inventory' ? 'tab active' : 'tab'} onClick={() => setPage('inventory')}>
+            素材倉庫
+          </button>
+        </nav>
+        {saveError && (
+          <p className="banner-error" role="alert">
+            本機儲存失敗（可能空間不足或瀏覽器限制），資料尚未保存，請匯出 JSON 備份後重試。
+          </p>
+        )}
+      </header>
+
+      <main>
+        {page === 'planner' ? (
+          <PlannerPage data={data} apply={apply} commitQuantity={commitQuantity} clearQuantity={clearQuantity} />
+        ) : (
+          <InventoryPage data={data} commitQuantity={commitQuantity} clearQuantity={clearQuantity} />
+        )}
+        <SettingsSection data={data} apply={apply} />
+      </main>
+
+      <footer className="app-footer">
+        <p>
+          非官方粉絲工具，與遊戲營運方無隸屬或認可關係。資料版本 {catalog.version}（{catalog.updatedAt}）。
+          {catalog.sourceNote}
+        </p>
+        <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
+      </footer>
+    </div>
+  );
+}
+
+/* ---------------- 裝備規劃頁 ---------------- */
+
+interface PageProps {
+  data: UserData;
+  apply: (next: UserData) => boolean;
+  commitQuantity: (materialId: string, quantity: number) => boolean;
+  clearQuantity: (materialId: string) => boolean;
+}
+
+function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
+  const [search, setSearch] = useState('');
+  const [family, setFamily] = useState('');
+  const [slot, setSlot] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [currentGrade, setCurrentGrade] = useState<number | null>(null);
+  const [targetGrade, setTargetGrade] = useState(10);
+
+  const filtered = catalog.equipment.filter(
+    (e) =>
+      (!family || e.family === family) &&
+      (!slot || e.slot === slot) &&
+      (!search || e.name.includes(search) || e.family.includes(search) || e.slot.includes(search)),
+  );
+  const selected = catalog.equipment.find((e) => e.id === selectedId) ?? null;
+
+  const choose = (eq: Equipment, current: number | null, target: number) => {
+    setSelectedId(eq.id);
+    setCurrentGrade(current);
+    setTargetGrade(target);
+    apply(addRecent(data, { equipmentId: eq.id, currentGrade: current, targetGrade: target }));
+  };
+
+  const changeGrades = (current: number | null, target: number) => {
+    if (!selected) return;
+    setCurrentGrade(current);
+    setTargetGrade(target);
+    apply(addRecent(data, { equipmentId: selected.id, currentGrade: current, targetGrade: target }));
+  };
+
+  const requirement = selected ? getRequirement(catalog, selected, currentGrade, targetGrade) : null;
+  const evaluation = requirement ? evaluateRequirement(requirement, data.inventory) : null;
+
+  const gradeOptions = selected && selected.minGrade !== null
+    ? Array.from({ length: selected.maxGrade - selected.minGrade + 1 }, (_, i) => selected.minGrade! + i)
+    : [];
+
+  return (
+    <section aria-label="裝備規劃">
+      {data.recentEquipment.length > 0 && (
+        <div className="recent">
+          <h2>近期瀏覽</h2>
+          <div className="chip-row">
+            {data.recentEquipment.map((r) => {
+              const eq = catalog.equipment.find((e) => e.id === r.equipmentId);
+              if (!eq) return null;
+              return (
+                <button
+                  key={r.equipmentId}
+                  type="button"
+                  className="chip"
+                  onClick={() => choose(eq, r.currentGrade, r.targetGrade)}
+                >
+                  {eq.name}（{r.currentGrade === null ? '未製作' : `G${r.currentGrade}`} → G{r.targetGrade}）
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="filters">
+        <input
+          type="search"
+          placeholder="搜尋裝備／魔物／種類"
+          aria-label="搜尋裝備"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select aria-label="依魔物篩選" value={family} onChange={(e) => setFamily(e.target.value)}>
+          <option value="">全部魔物</option>
+          {families.map((f) => (
+            <option key={f} value={f}>{f}</option>
+          ))}
+        </select>
+        <select aria-label="依武器種類或防具部位篩選" value={slot} onChange={(e) => setSlot(e.target.value)}>
+          <option value="">全部種類／部位</option>
+          {slots.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+      </div>
+
+      <ul className="equipment-list">
+        {filtered.map((eq) => (
+          <li key={eq.id}>
+            <button
+              type="button"
+              className={eq.id === selectedId ? 'equipment active' : 'equipment'}
+              onClick={() => choose(eq, eq.minGrade === null ? null : null, eq.maxGrade)}
+            >
+              <span className="equipment-name">{eq.name}</span>
+              <span className="equipment-meta">
+                {eq.family} · {eq.kind === 'weapon' ? '武器' : '防具'} · {eq.slot}
+                {eq.templateId === null && <span className="badge-warn">資料未齊</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+        {filtered.length === 0 && <li className="empty">沒有符合的裝備（尚未收錄的裝備不會出現在這裡）</li>}
+      </ul>
+
+      {selected && (
+        <div className="planner-detail">
+          <h2>{selected.name}</h2>
+          {selected.note && <p className="note-warn">{selected.note}</p>}
+          {selected.minGrade !== null ? (
+            <>
+              <div className="grade-selects">
+                <label>
+                  目前狀態
+                  <select
+                    value={currentGrade === null ? 'unmade' : String(currentGrade)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      const current = v === 'unmade' ? null : Number(v);
+                      changeGrades(current, Math.max(targetGrade, current ?? selected.minGrade!));
+                    }}
+                  >
+                    <option value="unmade">未製作</option>
+                    {gradeOptions.map((g) => (
+                      <option key={g} value={g}>已完成 G{g}</option>
+                    ))}
+                  </select>
+                </label>
+                <span aria-hidden="true">→</span>
+                <label>
+                  目標階級
+                  <select
+                    value={targetGrade}
+                    onChange={(e) => changeGrades(currentGrade, Number(e.target.value))}
+                  >
+                    {gradeOptions
+                      .filter((g) => currentGrade === null || g >= currentGrade)
+                      .map((g) => (
+                        <option key={g} value={g}>G{g}</option>
+                      ))}
+                  </select>
+                </label>
+              </div>
+              <p className="hint">
+                階級對階級計算：每階成本為該階 Lv1–Lv5 合計
+                {currentGrade === null ? '，最低階包含製作素材' : ''}；階內等級進度不另行拆分。
+              </p>
+
+              {requirement?.status === 'invalid' && <p className="note-warn">{requirement.reason}</p>}
+              {requirement?.status === 'incomplete' && (
+                <p className="note-warn">資料不完整／無法可靠計算，不提供達標判斷。</p>
+              )}
+              {evaluation?.verdict === 'zero' && <p className="verdict ok">目前與目標同階，升級需求為 0。</p>}
+              {evaluation && evaluation.rows.length > 0 && (
+                <>
+                  <p className={`verdict ${evaluation.verdict}`}>
+                    {evaluation.verdict === 'sufficient' && '素材足夠，可以升級'}
+                    {evaluation.verdict === 'insufficient' && '素材不足'}
+                    {evaluation.verdict === 'unknown' && '尚有素材未登記持有量，無法判斷是否足夠（待確認）'}
+                  </p>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr><th>素材</th><th>需求</th><th>持有量（可編輯）</th><th>尚缺</th><th>狀態</th></tr>
+                      </thead>
+                      <tbody>
+                        {evaluation.rows.map((row) => {
+                          const mat = materialById.get(row.materialId);
+                          return (
+                            <tr key={row.materialId}>
+                              <td>{mat?.name ?? row.materialId}</td>
+                              <td className="num">{row.required.toLocaleString()}</td>
+                              <td>
+                                <QuantityInput
+                                  label={mat?.name ?? row.materialId}
+                                  value={row.owned}
+                                  onCommit={(q) => commitQuantity(row.materialId, q)}
+                                  onClear={() => clearQuantity(row.materialId)}
+                                />
+                              </td>
+                              <td className="num">{row.shortage === null ? '待確認' : row.shortage.toLocaleString()}</td>
+                              <td>
+                                {row.status === 'sufficient' && <span className="status ok">達標</span>}
+                                {row.status === 'insufficient' && <span className="status lack">不足</span>}
+                                {row.status === 'unknown' && <span className="status unknown">待確認</span>}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <p className="note-warn">此裝備資料未齊，暫不可計算，也不會給出達標判斷。</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------------- 素材倉庫頁 ---------------- */
+
+function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 'apply'>) {
+  const [category, setCategory] = useState('');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<SortMode>('default');
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  const visible = useMemo(() => {
+    const list = catalog.materials.filter(
+      (m) => (!category || m.category === category) && (!search || m.name.includes(search)),
+    );
+    const qty = (id: string) => data.inventory[id]?.quantity;
+    const sorted = [...list];
+    switch (sort) {
+      case 'rarity-asc':
+        sorted.sort((a, b) => (a.rarity ?? 99) - (b.rarity ?? 99));
+        break;
+      case 'rarity-desc':
+        sorted.sort((a, b) => (b.rarity ?? -1) - (a.rarity ?? -1));
+        break;
+      case 'qty-asc':
+        sorted.sort((a, b) => (qty(a.id) ?? -1) - (qty(b.id) ?? -1));
+        break;
+      case 'qty-desc':
+        sorted.sort((a, b) => (qty(b.id) ?? -1) - (qty(a.id) ?? -1));
+        break;
+      case 'unregistered-first':
+        sorted.sort((a, b) => Number(qty(a.id) !== undefined) - Number(qty(b.id) !== undefined));
+        break;
+      default:
+        break;
+    }
+    return sorted;
+  }, [category, search, sort, data.inventory]);
+
+  const groups = categories
+    .map((cat) => ({ cat, items: visible.filter((m) => m.category === cat) }))
+    .filter((g) => g.items.length > 0);
+
+  const isExpanded = (cat: string) => search !== '' || category !== '' || (expanded[cat] ?? false);
+
+  return (
+    <section aria-label="素材倉庫">
+      <div className="chip-row" role="group" aria-label="素材分類">
+        <button type="button" className={!category ? 'chip active' : 'chip'} onClick={() => setCategory('')}>
+          全部
+        </button>
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            className={category === cat ? 'chip active' : 'chip'}
+            aria-pressed={category === cat}
+            onClick={() => setCategory(category === cat ? '' : cat)}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <div className="filters">
+        <input
+          type="search"
+          placeholder="搜尋素材名稱"
+          aria-label="搜尋素材"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select aria-label="排序方式" value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
+          <option value="default">預設排序</option>
+          <option value="unregistered-first">未登記優先</option>
+          <option value="rarity-asc">稀有度低→高</option>
+          <option value="rarity-desc">稀有度高→低</option>
+          <option value="qty-asc">持有量少→多</option>
+          <option value="qty-desc">持有量多→少</option>
+        </select>
+        {(search || category) && (
+          <button type="button" onClick={() => { setSearch(''); setCategory(''); }}>
+            清除搜尋／篩選
+          </button>
+        )}
+      </div>
+
+      <div className="expand-controls">
+        <button type="button" onClick={() => setExpanded(Object.fromEntries(categories.map((c) => [c, true])))}>
+          全部展開
+        </button>
+        <button type="button" onClick={() => setExpanded(Object.fromEntries(categories.map((c) => [c, false])))}>
+          全部收合
+        </button>
+      </div>
+
+      {groups.length === 0 && <p className="empty">沒有符合的素材</p>}
+      {groups.map(({ cat, items }) => (
+        <div key={cat} className="material-group">
+          <button
+            type="button"
+            className="group-header"
+            aria-expanded={isExpanded(cat)}
+            onClick={() => setExpanded({ ...expanded, [cat]: !isExpanded(cat) })}
+          >
+            <span>{cat}</span>
+            <span className="group-count">{items.length} 種</span>
+            <span aria-hidden="true">{isExpanded(cat) ? '▾' : '▸'}</span>
+          </button>
+          {isExpanded(cat) && (
+            <ul className="material-list">
+              {items.map((m) => {
+                const entry = data.inventory[m.id];
+                return (
+                  <li key={m.id} className="material-row">
+                    <span className="material-icon" aria-hidden="true">{m.name.slice(0, 1)}</span>
+                    <span className="material-info">
+                      <span className="material-name">{m.name}</span>
+                      <span className="material-meta">
+                        {m.rarity === null ? '稀有度未知' : `R${m.rarity}`}
+                        {entry ? ` · 更新於 ${fmtTime(entry.updatedAt)}` : ' · 未設定'}
+                      </span>
+                    </span>
+                    <QuantityInput
+                      label={m.name}
+                      value={entry?.quantity}
+                      onCommit={(q) => commitQuantity(m.id, q)}
+                      onClear={() => clearQuantity(m.id)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      ))}
+      <p className="hint">「未設定」代表尚未登記，與「0（已確認沒有）」不同；計算缺口時未設定會顯示待確認。</p>
+    </section>
+  );
+}
+
+/* ---------------- 設定／資料管理 ---------------- */
+
+function SettingsSection({ data, apply }: { data: UserData; apply: (next: UserData) => boolean }) {
+  const [pending, setPending] = useState<ImportResult | null>(null);
+  const [message, setMessage] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mhnow-planner-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const onFile = async (file: File) => {
+    setMessage('');
+    setPending(parseImportText(await file.text()));
+  };
+
+  return (
+    <section className="settings" aria-label="設定與資料管理">
+      <h2>設定／資料管理</h2>
+      <p className="hint">
+        本機資料最後修改：{fmtTime(data.lastModifiedAt)} · 已登記素材 {Object.keys(data.inventory).length} 種 ·
+        近期瀏覽 {data.recentEquipment.length} 件
+      </p>
+      <div className="settings-actions">
+        <button type="button" onClick={exportJson}>匯出 JSON 備份</button>
+        <button type="button" onClick={() => fileRef.current?.click()}>匯入 JSON</button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          aria-label="選擇要匯入的 JSON 檔案"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void onFile(file);
+            e.target.value = '';
+          }}
+        />
+      </div>
+      {pending && !pending.ok && (
+        <p className="note-warn" role="alert">匯入失敗：{pending.reason}。既有資料未更動。</p>
+      )}
+      {pending?.ok && (
+        <div className="import-confirm">
+          <p>
+            匯入摘要：素材紀錄 {pending.summary.inventoryCount} 種、近期瀏覽 {pending.summary.recentCount} 件、
+            備份時間 {fmtTime(pending.summary.lastModifiedAt)}。匯入將覆蓋目前本機資料，確定嗎？
+          </p>
+          <div className="settings-actions">
+            <button
+              type="button"
+              onClick={() => {
+                const ok = apply(pending.data);
+                setPending(null);
+                setMessage(ok ? '匯入完成' : '匯入後本機儲存失敗，請先匯出備份再重試');
+              }}
+            >
+              確認覆蓋匯入
+            </button>
+            <button type="button" onClick={() => setPending(null)}>取消</button>
+          </div>
+        </div>
+      )}
+      {message && <p aria-live="polite">{message}</p>}
+    </section>
+  );
+}
