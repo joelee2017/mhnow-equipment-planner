@@ -8,13 +8,15 @@ interface Props {
   /** 回傳是否儲存成功 */
   onCommit: (quantity: number) => boolean;
   onClear: () => boolean;
+  /** 緊湊模式：只顯示輸入框（規劃頁一行列用），± 與清除在展開區 */
+  compact?: boolean;
 }
 
 /**
  * 數量編輯：覆蓋值輸入（停止輸入 500ms 或失焦提交）＋快速增減。
  * 空白不變成 0；清除紀錄是獨立操作。儲存成功才顯示勾勾。
  */
-export function QuantityInput({ label, value, onCommit, onClear }: Props) {
+export function QuantityInput({ label, value, onCommit, onClear, compact = false }: Props) {
   const [text, setText] = useState(value === undefined ? '' : String(value));
   const [state, setState] = useState<'idle' | 'saved' | 'error' | 'invalid'>('idle');
   const timer = useRef<number | undefined>(undefined);
@@ -52,10 +54,12 @@ export function QuantityInput({ label, value, onCommit, onClear }: Props) {
   };
 
   return (
-    <span className={`qty ${state === 'saved' ? 'qty-saved' : ''}`}>
-      <button type="button" className="qty-step" aria-label={`${label} 減少`} onClick={() => step(-1)}>
-        −
-      </button>
+    <span className={`qty ${compact ? 'qty-compact' : ''} ${state === 'saved' ? 'qty-saved' : ''}`}>
+      {!compact && (
+        <button type="button" className="qty-step" aria-label={`${label} 減少`} onClick={() => step(-1)}>
+          −
+        </button>
+      )}
       <input
         className="qty-input"
         inputMode="numeric"
@@ -77,10 +81,12 @@ export function QuantityInput({ label, value, onCommit, onClear }: Props) {
           commitText(e.target.value);
         }}
       />
-      <button type="button" className="qty-step" aria-label={`${label} 增加`} onClick={() => step(1)}>
-        ＋
-      </button>
-      {value !== undefined && (
+      {!compact && (
+        <button type="button" className="qty-step" aria-label={`${label} 增加`} onClick={() => step(1)}>
+          ＋
+        </button>
+      )}
+      {!compact && value !== undefined && (
         <button
           type="button"
           className="qty-clear"
@@ -94,7 +100,7 @@ export function QuantityInput({ label, value, onCommit, onClear }: Props) {
           清除
         </button>
       )}
-      {state !== 'idle' && (
+      {state !== 'idle' && !(compact && state === 'saved') && (
         <span className="qty-feedback" aria-live="polite">
           {state === 'saved' && '✓ 已更新'}
           {state === 'error' && '儲存失敗，請重試'}

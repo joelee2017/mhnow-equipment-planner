@@ -26,6 +26,24 @@ export function setInventoryQuantity(
   };
 }
 
+/** 批次登記：只把未登記的素材登記為 0，已登記的不動 */
+export function registerMissingAsZero(
+  data: UserData,
+  materialIds: string[],
+  now = new Date().toISOString(),
+): UserData {
+  const inventory = { ...data.inventory };
+  let changed = false;
+  for (const id of materialIds) {
+    if (!(id in inventory)) {
+      inventory[id] = { quantity: 0, updatedAt: now };
+      changed = true;
+    }
+  }
+  if (!changed) return data;
+  return { ...data, inventory, lastModifiedAt: now };
+}
+
 /** 清除紀錄 → 回到未設定（不是 0） */
 export function clearInventoryEntry(
   data: UserData,

@@ -120,22 +120,52 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
 .status.lack { color: var(--lack); font-weight: 600; }
 .status.unknown { color: var(--unknown); font-weight: 600; }
 
-/* 規劃頁素材列：卡片式，360px 寬不需水平捲動 */
-.req-list { list-style: none; margin: 0; padding: 0; }
-.req-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
-.req-row:last-child { border-bottom: none; padding-bottom: 0; }
-.req-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.req-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.req-stats {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px;
+/* 規劃頁素材區：sticky 摘要＋篩選＋緊湊列，360px 寬不需水平捲動 */
+.req-summary {
+  position: sticky; top: 8px; z-index: 5;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 10px 0; padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(34, 48, 42, 0.14); font-weight: 600;
 }
-.req-stats > span { display: flex; flex-direction: column; min-width: 0; }
-.req-stats small { color: var(--muted); font-size: 0.78rem; }
-.req-stats strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.req-shortage strong { color: var(--lack); }
-.req-edit { display: flex; align-items: center; gap: 8px; }
+.req-summary-main { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.zero-confirm { display: flex; gap: 6px; flex-wrap: wrap; }
+.zero-btn {
+  min-height: 44px; padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--bg); color: var(--ink); font-weight: 600;
+}
+.zero-btn.confirm { background: var(--accent); color: var(--accent-ink); }
+.req-filter .chip { min-height: 44px; padding: 6px 12px; }
+
+.req-colhead, .req-line {
+  display: flex; align-items: center; gap: 8px;
+}
+.req-colhead { color: var(--muted); font-size: 0.78rem; padding: 2px 0 6px; }
+.req-col-name, .req-name-btn { flex: 1 1 0; min-width: 0; }
+.req-col-short, .req-short { flex: 0 0 56px; text-align: right; }
+.req-col-owned { flex: 0 0 84px; text-align: right; }
+.req-col-toggle, .req-toggle { flex: 0 0 40px; }
+.req-list { list-style: none; margin: 0; padding: 0; }
+.req-row { padding: 4px 0; border-bottom: 1px solid var(--border); }
+.req-row:last-child { border-bottom: none; padding-bottom: 0; }
+.req-name-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0;
+  min-height: 44px; padding: 4px 0; border: none; background: none; cursor: pointer;
+  text-align: left; color: var(--ink);
+}
+.req-name { font-weight: 600; overflow-wrap: anywhere; }
+.req-required { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.req-short { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.req-toggle {
+  width: 40px; height: 44px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--bg); cursor: pointer; color: var(--muted);
+}
+.req-edit { display: flex; align-items: center; gap: 8px; padding: 4px 0 10px; }
 .req-edit-label { flex: none; color: var(--muted); font-size: 0.88rem; }
 .req-edit .qty { flex: 1; min-width: 0; }
+.qty-compact { flex: 0 0 84px; }
+.qty-compact .qty-input { flex: none; width: 84px; min-width: 84px; max-width: 84px; }
+.qty-compact .qty-feedback { flex-basis: 84px; text-align: right; }
 
 .qty { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 100%; }
 .qty-step {

@@ -6,6 +6,7 @@ import {
   addRecent,
   clearInventoryEntry,
   parseImportText,
+  registerMissingAsZero,
   restoreUserData,
   setInventoryQuantity,
   validateImport,
@@ -106,6 +107,16 @@ describe('庫存：未設定 ≠ 0、子更新母', () => {
     expect(data.inventory['barioth-claw'].quantity).toBe(0);
     data = clearInventoryEntry(data, 'barioth-claw', NOW);
     expect('barioth-claw' in data.inventory).toBe(false);
+  });
+
+  it('全部登記為 0：只補未登記，已登記的不動', () => {
+    let data = setInventoryQuantity(emptyUserData(NOW), 'barioth-claw', 5, NOW);
+    data = registerMissingAsZero(data, ['barioth-claw', 'barioth-tail', 'zenny'], NOW);
+    expect(data.inventory['barioth-claw'].quantity).toBe(5);
+    expect(data.inventory['barioth-tail'].quantity).toBe(0);
+    expect(data.inventory['zenny'].quantity).toBe(0);
+    // 全部已登記時不產生新資料
+    expect(registerMissingAsZero(data, ['barioth-claw'], NOW)).toBe(data);
   });
 
   it('輸入解析：空白不是 0、負數與小數不接受', () => {

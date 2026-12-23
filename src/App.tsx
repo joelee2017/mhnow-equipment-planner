@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { catalog } from './data/catalog';
-import { evaluateRequirement, getRequirement } from './domain/calc';
+import { evaluateRequirement, getRequirement, ZENNY_ID } from './domain/calc';
 import {
   addRecent,
   clearInventoryEntry,
   parseImportText,
+  registerMissingAsZero,
   setInventoryQuantity,
   type ImportResult,
 } from './domain/userData';
@@ -75,7 +76,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-4</p>
+        <p>App 版本 2026.12.23-5</p>
       </footer>
     </div>
   );
@@ -98,6 +99,9 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
   const [currentGrade, setCurrentGrade] = useState<number | null>(null);
   const [targetGrade, setTargetGrade] = useState(10);
   const [pickerOpen, setPickerOpen] = useState(true);
+  const [reqFilter, setReqFilter] = useState<'pending' | 'all' | 'insufficient' | 'unknown' | 'sufficient'>('pending');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [confirmZero, setConfirmZero] = useState(false);
   const detailRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const pendingScrollRef = useRef(false);
@@ -115,6 +119,8 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
     setCurrentGrade(current);
     setTargetGrade(target);
     setPickerOpen(false);
+    setExpandedId(null);
+    setConfirmZero(false);
     pendingScrollRef.current = true;
     apply(addRecent(data, { equipmentId: eq.id, currentGrade: current, targetGrade: target }));
     // 已選同一件時 state 可能不變、effect 不觸發，直接捲動確保有回饋
@@ -151,6 +157,18 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
 
   const requirement = selected ? getRequirement(catalog, selected, currentGrade, targetGrade) : null;
   const evaluation = requirement ? evaluateRequirement(requirement, data.inventory) : null;
+
+  const rows = evaluation?.rows ?? [];
+  const countBy = (s: string) => rows.filter((r) => r.status === s).length;
+  const pendingCount = countBy('insufficient') + countBy('unknown');
+  const visibleRows = rows.filter((r) =>
+    reqFilter === 'all' ? true : reqFilter === 'pending' ? r.status !== 'sufficient' : r.status === reqFilter,
+  );
+  const materialRows = rows.filter((r) => r.materialId !== ZENNY_ID);
+  const lackKinds = materialRows.filter((r) => r.status === 'insufficient').length;
+  const unknownKinds = materialRows.filter((r) => r.status === 'unknown').length;
+  const zennyRow = rows.find((r) => r.materialId === ZENNY_ID);
+  const unknownIds = rows.filter((r) => r.status === 'unknown').map((r) => r.materialId);
 
   const gradeOptions = selected && selected.minGrade !== null
     ? Array.from({ length: selected.maxGrade - selected.minGrade + 1 }, (_, i) => selected.minGrade! + i)
@@ -293,42 +311,134 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
                     {evaluation.verdict === 'insufficient' && '素材不足'}
                     {evaluation.verdict === 'unknown' && '尚有素材未登記持有量，無法判斷是否足夠（待確認）'}
                   </p>
-                  <ul className="req-list">
-                    {evaluation.rows.map((row) => {
-                      const mat = materialById.get(row.materialId);
-                      const name = mat?.name ?? row.materialId;
-                      return (
-                        <li key={row.materialId} className="req-row">
-                          <div className="req-head">
-                            <span className="req-name">{name}</span>
-                            {row.status === 'sufficient' && <span className="status ok">達標</span>}
-                            {row.status === 'insufficient' && <span className="status lack">不足</span>}
-                            {row.status === 'unknown' && <span className="status unknown">待確認</span>}
-                          </div>
-                          <div className="req-stats">
-                            <span><small>需求</small><strong>{row.required.toLocaleString()}</strong></span>
-                            <span>
-                              <small>持有</small>
-                              <strong>{row.owned === undefined ? '未設定' : row.owned.toLocaleString()}</strong>
-                            </span>
-                            <span className={row.shortage !== null && row.shortage > 0 ? 'req-shortage' : undefined}>
-                              <small>尚缺</small>
-                              <strong>{row.shortage === null ? '待確認' : row.shortage.toLocaleString()}</strong>
-                            </span>
-                          </div>
-                          <div className="req-edit">
-                            <span className="req-edit-label">持有量</span>
-                            <QuantityInput
-                              label={name}
-                              value={row.owned}
-                              onCommit={(q) => commitQuantity(row.materialId, q)}
-                              onClear={() => clearQuantity(row.materialId)}
-                            />
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <div className="req-summary" aria-live="polite">
+                    <span className="req-summary-main">
+                      {lackKinds > 0 ? `還缺 ${lackKinds} 種素材` : '素材不缺'}
+                      {unknownKinds > 0 && ` · 待確認 ${unknownKinds} 種`}
+                      {zennyRow && (
+                        <>
+                          {' · ZENNY '}
+                          {zennyRow.status === 'sufficient' && '足夠'}
+                          {zennyRow.status === 'insufficient' && `還差 ${zennyRow.shortage?.toLocaleString()}`}
+                          {zennyRow.status === 'unknown' && `待確認（需求 ${zennyRow.required.toLocaleString()}）`}
+                        </>
+                      )}
+                    </span>
+                    {unknownIds.length > 0 &&
+                      (confirmZero ? (
+                        <span className="zero-confirm">
+                          <button
+                            type="button"
+                            className="zero-btn confirm"
+                            onClick={() => {
+                              apply(registerMissingAsZero(data, unknownIds));
+                              setConfirmZero(false);
+                            }}
+                          >
+                            確認登記 {unknownIds.length} 種為 0
+                          </button>
+                          <button type="button" className="zero-btn" onClick={() => setConfirmZero(false)}>
+                            取消
+                          </button>
+                        </span>
+                      ) : (
+                        <button type="button" className="zero-btn" onClick={() => setConfirmZero(true)}>
+                          全部登記為 0
+                        </button>
+                      ))}
+                  </div>
+
+                  <div className="chip-row req-filter" role="group" aria-label="素材篩選">
+                    {(
+                      [
+                        ['pending', `未達標 ${pendingCount}`],
+                        ['all', `全部 ${rows.length}`],
+                        ['insufficient', `不足 ${countBy('insufficient')}`],
+                        ['unknown', `待確認 ${countBy('unknown')}`],
+                        ['sufficient', `已達標 ${countBy('sufficient')}`],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={reqFilter === key ? 'chip active' : 'chip'}
+                        aria-pressed={reqFilter === key}
+                        onClick={() => setReqFilter(key)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {visibleRows.length === 0 ? (
+                    <p className="empty">
+                      {reqFilter === 'pending' ? '全部達標，沒有未達標素材。' : '此篩選下沒有素材。'}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="req-colhead" aria-hidden="true">
+                        <span className="req-col-name">素材（需求）</span>
+                        <span className="req-col-short">尚缺</span>
+                        <span className="req-col-owned">持有</span>
+                        <span className="req-col-toggle" />
+                      </div>
+                      <ul className="req-list">
+                        {visibleRows.map((row) => {
+                          const mat = materialById.get(row.materialId);
+                          const name = mat?.name ?? row.materialId;
+                          const expanded = expandedId === row.materialId;
+                          return (
+                            <li key={row.materialId} className="req-row">
+                              <div className="req-line">
+                                <button
+                                  type="button"
+                                  className="req-name-btn"
+                                  aria-expanded={expanded}
+                                  aria-label={`${name}，需求 ${row.required}，${expanded ? '收合' : '展開'}快速增減`}
+                                  onClick={() => setExpandedId(expanded ? null : row.materialId)}
+                                >
+                                  <span className="req-name">{name}</span>
+                                  <span className="req-required">需求 {row.required.toLocaleString()}</span>
+                                </button>
+                                <span className={`req-short status ${row.status === 'sufficient' ? 'ok' : row.status === 'insufficient' ? 'lack' : 'unknown'}`}>
+                                  {row.status === 'sufficient' && '達標'}
+                                  {row.status === 'insufficient' && row.shortage?.toLocaleString()}
+                                  {row.status === 'unknown' && '待確認'}
+                                </span>
+                                <QuantityInput
+                                  compact
+                                  label={name}
+                                  value={row.owned}
+                                  onCommit={(q) => commitQuantity(row.materialId, q)}
+                                  onClear={() => clearQuantity(row.materialId)}
+                                />
+                                <button
+                                  type="button"
+                                  className="req-toggle"
+                                  aria-expanded={expanded}
+                                  aria-label={`${name} ${expanded ? '收合' : '展開'}快速增減與清除`}
+                                  onClick={() => setExpandedId(expanded ? null : row.materialId)}
+                                >
+                                  {expanded ? '▾' : '▸'}
+                                </button>
+                              </div>
+                              {expanded && (
+                                <div className="req-edit">
+                                  <span className="req-edit-label">持有量</span>
+                                  <QuantityInput
+                                    label={name}
+                                    value={row.owned}
+                                    onCommit={(q) => commitQuantity(row.materialId, q)}
+                                    onClear={() => clearQuantity(row.materialId)}
+                                  />
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </>
+                  )}
                 </>
               )}
             </>
