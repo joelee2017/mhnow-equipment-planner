@@ -28,16 +28,15 @@ GitHub Pages 友善：`vite.config.ts` 的 `base: './'`，打包產物可放在�
 
 ## 資料收錄與來源
 
-- 資料模型：成本模板（魔物家族 × 武器／防具每部位，同家族武器可能多模板）存逐級 steps（到達各階 Lv1–Lv5 的成本），catalog 帶版本（`2026.12.23-self-use-3`）與來源註記，穩定 ID（擴充收錄時既有 ID 不變）。`src/data/catalog.ts` 由 `scripts/generate-catalog.mjs` 自來源頁面內嵌 DATA JSON 產生，勿手改數字。
-- **已收錄家族**：來源全部 70 家族（各魔物＋礦石武器、龍骨武器、皮製系列、合金系列等特殊／活動系列），武器全部種類＋防具五部位逐級完整，共 1,023 件可計算裝備、155 個成本模板、431 種成本素材（另加未齊素材與 ZENNY，倉庫共 446 種）。成本轉錄自 [guide.ludens.com.tw 強化素材計算](https://guide.ludens.com.tw/mhnow/upgrade/) 內嵌逐級資料，2026-12-23 查證；逐級加總與每階合計已抽查吻合。
-- **焰狐龍重弩槍、碎龍防具**：已建立條目但標示「資料未齊、不可計算」（來源尚未收錄其升級成本，2026-12-23 重新查證仍缺）。焰狐龍素材清單與稀有度來自官方魔物頁面，碎龍素材名來自 guide.ludens.com.tw 魔物素材一覽。
+- 資料模型：成本模板（魔物家族 × 武器／防具每部位，同家族武器可能多模板）存逐級 steps（到達各階 Lv1–Lv5 的成本），catalog 帶版本（`2026.12.23-self-use-4`）與來源註記，穩定 ID（擴充收錄時既有 ID 不變）。`src/data/catalog.ts` 由 `scripts/generate-catalog.mjs` 自來源頁面內嵌 DATA JSON 產生，勿手改數字。
+- **已收錄家族**：來源全部 70 家族（各魔物＋礦石武器、龍骨武器、皮製系列、合金系列等特殊／活動系列）＋焰狐龍、碎龍，共 72 家族，武器全部種類＋防具五部位逐級完整，共 1,061 件可計算裝備、159 個成本模板、445 種成本素材（另加 ZENNY，倉庫共 446 種）。成本轉錄自 [guide.ludens.com.tw 強化素材計算](https://guide.ludens.com.tw/mhnow/upgrade/) 內嵌逐級資料，2026-12-23 查證；逐級加總與每階合計已抽查吻合。
+- **焰狐龍（G6 起）、碎龍（G5 起）**：guide.ludens.com.tw 尚未收錄其成本，改轉錄自 [mhn.quest](https://mhn.quest/) 計算器逐級成本模板（`scripts/extract-mhn-quest.mjs` 擷取至 `scripts/mhn-quest-supplement.json`，2026-12-23 查證；焰狐龍武器 G6.1→G10.5 加總與截圖樣本逐項吻合）。
 - 通用素材稀有度依 monsterhunterwiki.org MHNow 素材表查證；其餘素材稀有度未查證，顯示「未知」，不編造。
 - **授權狀態**：第三方攻略資料無授權聲明，目前僅轉錄供自用並註明來源；若日後公開，需取得同意或自行驗證重建，不可整站複製。網站不使用遊戲原始圖示，僅文字標籤＋中性 CSS 圖示。
 
 ## 已知限制
 
 - **逐級計算**：目前／目標以「階級+Lv1–Lv5」為準，需求為目前位置之後到目標位置的每一步成本加總；未製作含製作到最低階 Lv1。
-- 焰狐龍、碎龍成本未齊，不可計算、不給達標判斷。
 - 精鍊／風格化／飾品等特殊機制成本暫不支援。
 - 庫存以使用者登記資料為準，不會自動同步遊戲內數量；清除站點資料、無痕模式、跨瀏覽器或換裝置，資料不保證保留，請用 JSON 匯出備份。
 - 官方逐季調整素材減免，成本可能變動；catalog 更新時須同步更新版本與查證日期。
@@ -48,6 +47,7 @@ GitHub Pages 友善：`vite.config.ts` 的 `base: './'`，打包產物可放在�
 src/
   data/catalog.ts          # 靜態 catalog（腳本產生，勿手改）
 scripts/generate-catalog.mjs # 自來源頁面產生 catalog（註明來源與查證日期）
+scripts/extract-mhn-quest.mjs # 自 mhn.quest 擷取焰狐龍/碎龍成本至 mhn-quest-supplement.json
   domain/types.ts          # 型別定義
   domain/calc.ts           # 累積需求、缺口判斷、輸入解析（純函式）
   domain/userData.ts       # 庫存操作、近期瀏覽、匯入驗證（純函式）

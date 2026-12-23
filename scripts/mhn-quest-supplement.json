@@ -1,0 +1,2210 @@
+{
+  "source": "https://mhn.quest/ 計算器 data chunk（data-DyrchYkP.js）逐級成本模板，2026-12-23 查證",
+  "verifiedAt": "2026-12-23",
+  "families": [
+    {
+      "name": "焰狐龍",
+      "slug": "violet-mizutsune",
+      "code": "v-mizu",
+      "minGrade": 6,
+      "materials": [
+        {
+          "name": "焰狐龍的白毛",
+          "rarity": 1
+        },
+        {
+          "name": "焰狐龍的鱗",
+          "rarity": 1
+        },
+        {
+          "name": "焰狐龍的尾巴",
+          "rarity": 2
+        },
+        {
+          "name": "焰狐龍的爪",
+          "rarity": 3
+        },
+        {
+          "name": "焰狐龍的優質白毛",
+          "rarity": 4
+        },
+        {
+          "name": "焰狐龍的優質利爪",
+          "rarity": 5
+        },
+        {
+          "name": "焰狐龍的逆鱗",
+          "rarity": 6
+        }
+      ],
+      "weapon": {
+        "slots": [
+          "大劍",
+          "單手劍",
+          "雙劍",
+          "太刀",
+          "大錘",
+          "狩獵笛",
+          "長槍",
+          "銃槍",
+          "斬擊斧",
+          "充能斧",
+          "操蟲棍",
+          "弓",
+          "重弩槍",
+          "輕弩槍"
+        ],
+        "steps": [
+          {
+            "zenny": 3000,
+            "cost": [
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 9
+              },
+              {
+                "name": "武器精鍊素材",
+                "quantity": 1
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 4
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 1000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 44
+              },
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 9
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 32
+              }
+            ]
+          },
+          {
+            "zenny": 1500,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 20
+              },
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 9
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 12
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 10
+              }
+            ]
+          },
+          {
+            "zenny": 2000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 44
+              },
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 9
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 32
+              }
+            ]
+          },
+          {
+            "zenny": 2500,
+            "cost": [
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 9
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 20
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 20
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 7
+              }
+            ]
+          },
+          {
+            "zenny": 6000,
+            "cost": [
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 12
+              },
+              {
+                "name": "武器精鍊素材",
+                "quantity": 3
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 8
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "zenny": 2000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 51
+              },
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 12
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 42
+              }
+            ]
+          },
+          {
+            "zenny": 3000,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 31
+              },
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 12
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 20
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 15
+              }
+            ]
+          },
+          {
+            "zenny": 4000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 51
+              },
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 12
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 42
+              }
+            ]
+          },
+          {
+            "zenny": 5000,
+            "cost": [
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 12
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 30
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 31
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 11
+              }
+            ]
+          },
+          {
+            "zenny": 12000,
+            "cost": [
+              {
+                "name": "武器精鍊素材",
+                "quantity": 5
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 8
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 4000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 64
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 53
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 30
+              }
+            ]
+          },
+          {
+            "zenny": 6000,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 41
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 40
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 20
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 8000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 64
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 53
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 15
+              }
+            ]
+          },
+          {
+            "zenny": 10000,
+            "cost": [
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 50
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 41
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 17
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 30000,
+            "cost": [
+              {
+                "name": "武器精鍊素材",
+                "quantity": 7
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 12
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "zenny": 10000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 73
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 61
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 40
+              }
+            ]
+          },
+          {
+            "zenny": 15000,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 52
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 49
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 30
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "zenny": 20000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 73
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 61
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 20
+              }
+            ]
+          },
+          {
+            "zenny": 25000,
+            "cost": [
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 100
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 52
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 21
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "zenny": 75000,
+            "cost": [
+              {
+                "name": "武器精鍊素材",
+                "quantity": 9
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 20
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 4
+              }
+            ]
+          },
+          {
+            "zenny": 25000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 85
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 73
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 50
+              }
+            ]
+          },
+          {
+            "zenny": 37500,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 63
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 59
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 40
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 4
+              }
+            ]
+          },
+          {
+            "zenny": 50000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 85
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 73
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 30
+              }
+            ]
+          },
+          {
+            "zenny": 62500,
+            "cost": [
+              {
+                "name": "焰狐龍的鱗",
+                "quantity": 150
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 63
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 31
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 4
+              }
+            ]
+          }
+        ]
+      },
+      "armor": {
+        "slots": [
+          "頭盔",
+          "鎧甲",
+          "腕甲",
+          "腰甲",
+          "護腿"
+        ],
+        "steps": [
+          {
+            "zenny": 3000,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 6
+              },
+              {
+                "name": "防具精鍊素材",
+                "quantity": 1
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 2
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 1000,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 6
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 31
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 22
+              }
+            ]
+          },
+          {
+            "zenny": 1500,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 14
+              },
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 6
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 6
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 5
+              }
+            ]
+          },
+          {
+            "zenny": 2000,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 6
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 31
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 22
+              }
+            ]
+          },
+          {
+            "zenny": 2500,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 6
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 14
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 14
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 5
+              }
+            ]
+          },
+          {
+            "zenny": 6000,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 8
+              },
+              {
+                "name": "防具精鍊素材",
+                "quantity": 3
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 4
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 2000,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 8
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 36
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 29
+              }
+            ]
+          },
+          {
+            "zenny": 3000,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 22
+              },
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 8
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 10
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 7
+              }
+            ]
+          },
+          {
+            "zenny": 4000,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 8
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 36
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 29
+              }
+            ]
+          },
+          {
+            "zenny": 5000,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 8
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 21
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 22
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 8
+              }
+            ]
+          },
+          {
+            "zenny": 12000,
+            "cost": [
+              {
+                "name": "防具精鍊素材",
+                "quantity": 5
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 4
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 4000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 45
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 37
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 15
+              }
+            ]
+          },
+          {
+            "zenny": 6000,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 29
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 28
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 10
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 8000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 45
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 37
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 7
+              }
+            ]
+          },
+          {
+            "zenny": 10000,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 35
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 29
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 12
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 30000,
+            "cost": [
+              {
+                "name": "防具精鍊素材",
+                "quantity": 7
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 6
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 10000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 51
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 43
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 20
+              }
+            ]
+          },
+          {
+            "zenny": 15000,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 36
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 34
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 15
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 20000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 51
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 43
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 10
+              }
+            ]
+          },
+          {
+            "zenny": 25000,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 70
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 36
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 15
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 75000,
+            "cost": [
+              {
+                "name": "防具精鍊素材",
+                "quantity": 9
+              },
+              {
+                "name": "焰狐龍的優質利爪",
+                "quantity": 10
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 25000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 60
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 51
+              },
+              {
+                "name": "焰狐龍的尾巴",
+                "quantity": 25
+              }
+            ]
+          },
+          {
+            "zenny": 37500,
+            "cost": [
+              {
+                "name": "火炎草",
+                "quantity": 44
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 41
+              },
+              {
+                "name": "焰狐龍的爪",
+                "quantity": 20
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 50000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 60
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 51
+              },
+              {
+                "name": "焰狐龍的優質白毛",
+                "quantity": 15
+              }
+            ]
+          },
+          {
+            "zenny": 62500,
+            "cost": [
+              {
+                "name": "焰狐龍的白毛",
+                "quantity": 100
+              },
+              {
+                "name": "大地結晶",
+                "quantity": 44
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 22
+              },
+              {
+                "name": "焰狐龍的逆鱗",
+                "quantity": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "碎龍",
+      "slug": "brachydios",
+      "code": "brac",
+      "minGrade": 5,
+      "materials": [
+        {
+          "name": "碎龍的甲殼",
+          "rarity": 1
+        },
+        {
+          "name": "碎龍的黑曜甲",
+          "rarity": 1
+        },
+        {
+          "name": "碎龍的尾巴",
+          "rarity": 2
+        },
+        {
+          "name": "碎龍的頭殼",
+          "rarity": 3
+        },
+        {
+          "name": "碎龍的拳部",
+          "rarity": 4
+        },
+        {
+          "name": "碎龍的骨髓",
+          "rarity": 5
+        },
+        {
+          "name": "碎龍的高品質頭殼",
+          "rarity": 6
+        }
+      ],
+      "weapon": {
+        "slots": [
+          "大劍",
+          "單手劍",
+          "雙劍",
+          "太刀",
+          "大錘",
+          "狩獵笛",
+          "長槍",
+          "銃槍",
+          "斬擊斧",
+          "充能斧",
+          "操蟲棍",
+          "弓",
+          "重弩槍",
+          "輕弩槍"
+        ],
+        "steps": [
+          {
+            "zenny": 1500,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 4
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 8
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 2
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 500,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 22
+              },
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 6
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 16
+              }
+            ]
+          },
+          {
+            "zenny": 750,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 6
+              },
+              {
+                "name": "爆炸菇",
+                "quantity": 10
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 6
+              }
+            ]
+          },
+          {
+            "zenny": 1000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 22
+              },
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 6
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 16
+              }
+            ]
+          },
+          {
+            "zenny": 1250,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 6
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 4
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 12
+              }
+            ]
+          },
+          {
+            "zenny": 3000,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 9
+              },
+              {
+                "name": "武器精鍊素材",
+                "quantity": 1
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 4
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 1000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 44
+              },
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 9
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 32
+              }
+            ]
+          },
+          {
+            "zenny": 1500,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 9
+              },
+              {
+                "name": "爆炸菇",
+                "quantity": 20
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 12
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 10
+              }
+            ]
+          },
+          {
+            "zenny": 2000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 44
+              },
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 9
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 32
+              }
+            ]
+          },
+          {
+            "zenny": 2500,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 9
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 20
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 7
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 20
+              }
+            ]
+          },
+          {
+            "zenny": 6000,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 12
+              },
+              {
+                "name": "武器精鍊素材",
+                "quantity": 3
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 8
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "zenny": 2000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 51
+              },
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 12
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 42
+              }
+            ]
+          },
+          {
+            "zenny": 3000,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 12
+              },
+              {
+                "name": "爆炸菇",
+                "quantity": 31
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 20
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 15
+              }
+            ]
+          },
+          {
+            "zenny": 4000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 51
+              },
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 12
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 42
+              }
+            ]
+          },
+          {
+            "zenny": 5000,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 12
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 30
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 11
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 31
+              }
+            ]
+          },
+          {
+            "zenny": 12000,
+            "cost": [
+              {
+                "name": "武器精鍊素材",
+                "quantity": 5
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 8
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 4000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 64
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 53
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 30
+              }
+            ]
+          },
+          {
+            "zenny": 6000,
+            "cost": [
+              {
+                "name": "爆炸菇",
+                "quantity": 41
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 40
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 20
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 8000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 64
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 53
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 15
+              }
+            ]
+          },
+          {
+            "zenny": 10000,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 50
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 17
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 41
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 30000,
+            "cost": [
+              {
+                "name": "武器精鍊素材",
+                "quantity": 7
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 12
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "zenny": 10000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 73
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 61
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 40
+              }
+            ]
+          },
+          {
+            "zenny": 15000,
+            "cost": [
+              {
+                "name": "爆炸菇",
+                "quantity": 52
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 49
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 30
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "zenny": 20000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 73
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 61
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 20
+              }
+            ]
+          },
+          {
+            "zenny": 25000,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 100
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 21
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 52
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "zenny": 75000,
+            "cost": [
+              {
+                "name": "武器精鍊素材",
+                "quantity": 9
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 20
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 4
+              }
+            ]
+          },
+          {
+            "zenny": 25000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 85
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 73
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 50
+              }
+            ]
+          },
+          {
+            "zenny": 37500,
+            "cost": [
+              {
+                "name": "爆炸菇",
+                "quantity": 63
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 59
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 40
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 4
+              }
+            ]
+          },
+          {
+            "zenny": 50000,
+            "cost": [
+              {
+                "name": "尖爪",
+                "quantity": 85
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 73
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 30
+              }
+            ]
+          },
+          {
+            "zenny": 62500,
+            "cost": [
+              {
+                "name": "碎龍的黑曜甲",
+                "quantity": 150
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 31
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 63
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 4
+              }
+            ]
+          }
+        ]
+      },
+      "armor": {
+        "slots": [
+          "頭盔",
+          "鎧甲",
+          "腕甲",
+          "腰甲",
+          "護腿"
+        ],
+        "steps": [
+          {
+            "zenny": 1500,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 3
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 6
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 2
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 500,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 4
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 15
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 11
+              }
+            ]
+          },
+          {
+            "zenny": 750,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 4
+              },
+              {
+                "name": "爆炸菇",
+                "quantity": 9
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 3
+              }
+            ]
+          },
+          {
+            "zenny": 1000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 4
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 15
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 11
+              }
+            ]
+          },
+          {
+            "zenny": 1250,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 4
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 3
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 9
+              }
+            ]
+          },
+          {
+            "zenny": 3000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 6
+              },
+              {
+                "name": "防具精鍊素材",
+                "quantity": 1
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 2
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 1000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 6
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 31
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 22
+              }
+            ]
+          },
+          {
+            "zenny": 1500,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 6
+              },
+              {
+                "name": "爆炸菇",
+                "quantity": 14
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 6
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 5
+              }
+            ]
+          },
+          {
+            "zenny": 2000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 6
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 31
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 22
+              }
+            ]
+          },
+          {
+            "zenny": 2500,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 6
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 14
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 5
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 14
+              }
+            ]
+          },
+          {
+            "zenny": 6000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 8
+              },
+              {
+                "name": "防具精鍊素材",
+                "quantity": 3
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 4
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 2000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 8
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 36
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 29
+              }
+            ]
+          },
+          {
+            "zenny": 3000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 8
+              },
+              {
+                "name": "爆炸菇",
+                "quantity": 22
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 10
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 7
+              }
+            ]
+          },
+          {
+            "zenny": 4000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 8
+              },
+              {
+                "name": "翼龍的皮",
+                "quantity": 36
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 29
+              }
+            ]
+          },
+          {
+            "zenny": 5000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 8
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 21
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 8
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 22
+              }
+            ]
+          },
+          {
+            "zenny": 12000,
+            "cost": [
+              {
+                "name": "防具精鍊素材",
+                "quantity": 5
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 4
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 4000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 45
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 37
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 15
+              }
+            ]
+          },
+          {
+            "zenny": 6000,
+            "cost": [
+              {
+                "name": "爆炸菇",
+                "quantity": 29
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 28
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 10
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 8000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 45
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 37
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 7
+              }
+            ]
+          },
+          {
+            "zenny": 10000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 35
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 12
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 29
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 30000,
+            "cost": [
+              {
+                "name": "防具精鍊素材",
+                "quantity": 7
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 6
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 10000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 51
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 43
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 20
+              }
+            ]
+          },
+          {
+            "zenny": 15000,
+            "cost": [
+              {
+                "name": "爆炸菇",
+                "quantity": 36
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 34
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 15
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 20000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 51
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 43
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 10
+              }
+            ]
+          },
+          {
+            "zenny": 25000,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 70
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 15
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 36
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 75000,
+            "cost": [
+              {
+                "name": "防具精鍊素材",
+                "quantity": 9
+              },
+              {
+                "name": "碎龍的骨髓",
+                "quantity": 10
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 25000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 60
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 51
+              },
+              {
+                "name": "碎龍的尾巴",
+                "quantity": 25
+              }
+            ]
+          },
+          {
+            "zenny": 37500,
+            "cost": [
+              {
+                "name": "爆炸菇",
+                "quantity": 44
+              },
+              {
+                "name": "燕雀石",
+                "quantity": 41
+              },
+              {
+                "name": "碎龍的頭殼",
+                "quantity": 20
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          },
+          {
+            "zenny": 50000,
+            "cost": [
+              {
+                "name": "翼龍的皮",
+                "quantity": 60
+              },
+              {
+                "name": "鐵礦石",
+                "quantity": 51
+              },
+              {
+                "name": "碎龍的拳部",
+                "quantity": 15
+              }
+            ]
+          },
+          {
+            "zenny": 62500,
+            "cost": [
+              {
+                "name": "碎龍的甲殼",
+                "quantity": 100
+              },
+              {
+                "name": "輝龍石",
+                "quantity": 22
+              },
+              {
+                "name": "黏著黑蟻",
+                "quantity": 44
+              },
+              {
+                "name": "碎龍的高品質頭殼",
+                "quantity": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -5,8 +5,10 @@
  * 資料來源：https://guide.ludens.com.tw/mhnow/upgrade/ 頁面內嵌的 const DATA= JSON
  * （DATA.up.mats 素材名稱表、DATA.up.eq 家族逐級成本），2026-12-23 查證。
  * 第三方攻略資料無授權聲明，僅轉錄供自用並註明來源；公開前需處理授權。
- * 收錄來源全部家族（魔物＋礦石武器／龍骨武器／皮製系列／合金系列等特殊系列）；
- * 焰狐龍、碎龍來源仍未收錄成本（2026-12-23 重新查證），維持資料未齊手寫條目。
+ * 收錄來源全部家族（魔物＋礦石武器／龍骨武器／皮製系列／合金系列等特殊系列）。
+ * 焰狐龍、碎龍該來源尚未收錄成本（2026-12-23 查證），改自 mhn.quest 計算器
+ * 擷取（scripts/extract-mhn-quest.mjs → scripts/mhn-quest-supplement.json，
+ * 2026-12-23 查證，焰狐龍武器加總與截圖樣本吻合）後於此合併。
  *
  * 用法：node scripts/generate-catalog.mjs [--from <本地 html 檔>]
  * 不帶參數時直接抓取來源頁面。產出為決定性內容（同輸入同輸出）。
@@ -48,6 +50,22 @@ const EXISTING_MATERIALS = {
   '武器精鍊素材': { id: 'weapon-refining-parts', rarity: 3, category: '通用素材' },
   '防具精鍊素材': { id: 'armor-refining-parts', rarity: 3, category: '通用素材' },
   '龍玉碎片': { id: 'wyvern-gem-shard', rarity: 6, category: '通用素材' },
+  // 焰狐龍（原資料未齊條目 ID，保留不變；稀有度官方頁面）
+  '焰狐龍的鱗': { id: 'violet-mizutsune-scale', rarity: 1, category: '焰狐龍' },
+  '焰狐龍的白毛': { id: 'violet-mizutsune-fur', rarity: 1, category: '焰狐龍' },
+  '焰狐龍的尾巴': { id: 'violet-mizutsune-tail', rarity: 2, category: '焰狐龍' },
+  '焰狐龍的爪': { id: 'violet-mizutsune-claw', rarity: 3, category: '焰狐龍' },
+  '焰狐龍的優質白毛': { id: 'violet-mizutsune-primefur', rarity: 4, category: '焰狐龍' },
+  '焰狐龍的優質利爪': { id: 'violet-mizutsune-primeclaw', rarity: 5, category: '焰狐龍' },
+  '焰狐龍的逆鱗': { id: 'violet-mizutsune-plate', rarity: 6, category: '焰狐龍' },
+  // 碎龍（原資料未齊條目 ID，保留不變；稀有度 mhn.quest 2026-12-23 查證）
+  '碎龍的黑曜甲': { id: 'brachydios-mat-0', rarity: 1, category: '碎龍' },
+  '碎龍的甲殼': { id: 'brachydios-mat-1', rarity: 1, category: '碎龍' },
+  '碎龍的高品質頭殼': { id: 'brachydios-mat-2', rarity: 6, category: '碎龍' },
+  '碎龍的拳部': { id: 'brachydios-mat-3', rarity: 4, category: '碎龍' },
+  '碎龍的骨髓': { id: 'brachydios-mat-4', rarity: 5, category: '碎龍' },
+  '碎龍的頭殼': { id: 'brachydios-mat-5', rarity: 3, category: '碎龍' },
+  '碎龍的尾巴': { id: 'brachydios-mat-6', rarity: 2, category: '碎龍' },
 };
 
 // 名稱不以家族名開頭、但屬該家族的素材（分類歸屬）
@@ -118,7 +136,7 @@ const mats = data.up.mats;
 // 同一家族武器可能有多個模板（不同起始階或不同武器種類成本不同）。
 const FAMILIES = data.up.eq.map((e) => ({ name: e.n, slug: slugFor(e.n), eq: e }));
 if (FAMILIES.some((f) => f.name === '焰狐龍' || f.name === '碎龍')) {
-  throw new Error('來源已收錄焰狐龍／碎龍，請移除下方手寫未齊條目後再產生');
+  throw new Error('來源已收錄焰狐龍／碎龍，請移除 mhn.quest 補充資料合併後再產生');
 }
 {
   const seenSlugs = new Map();
@@ -157,7 +175,7 @@ for (const fam of FAMILIES) {
       });
       // 單模板沿用既有 ID 形式（slug-kind），多模板加序號
       const templateId = list.length === 1 ? `${fam.slug}-${kind}` : `${fam.slug}-${kind}-${tplIndex}`;
-      templates.push({ id: templateId, family: fam.name, kind, minGrade: tpl.g, steps });
+      templates.push({ id: templateId, family: fam.name, kind, minGrade: tpl.g, steps, source: 'LUDENS' });
       const slots =
         kind === 'weapon' ? tpl.t : tpl.p.map((code) => ARMOR_SLOT_NAMES[code] ?? code);
       for (const slot of slots) {
@@ -176,6 +194,44 @@ for (const fam of FAMILIES) {
   }
 }
 
+// 合併 mhn.quest 補充家族（焰狐龍、碎龍；擷取方式與驗證見 extract-mhn-quest.mjs）
+const supplement = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'mhn-quest-supplement.json'), 'utf8'),
+);
+for (const fam of supplement.families) {
+  for (const mat of fam.materials) usedMaterialNames.add(mat.name);
+  for (const kind of ['weapon', 'armor']) {
+    const { slots, steps: rawSteps } = fam[kind];
+    if (rawSteps.length !== (11 - fam.minGrade) * 5) {
+      throw new Error(`${fam.name} ${kind} steps 長度 ${rawSteps.length} 異常`);
+    }
+    const steps = rawSteps.map((step) => ({
+      zenny: step.zenny,
+      cost: step.cost.map((c) => {
+        usedMaterialNames.add(c.name);
+        return { materialId: materialIdFor(c.name), quantity: c.quantity };
+      }),
+    }));
+    const templateId = `${fam.slug}-${kind}`;
+    templates.push({ id: templateId, family: fam.name, kind, minGrade: fam.minGrade, steps, source: 'MHN_QUEST' });
+    slots.forEach((slot, i) => {
+      equipment.push({
+        // 保留既有裝備 ID：焰狐龍重弩槍原未齊條目、碎龍防具原未齊條目
+        id: fam.slug === 'violet-mizutsune' && slot === '重弩槍'
+          ? 'violet-mizutsune-hbg'
+          : `${fam.slug}-${kind}-${i}`,
+        name: `${fam.name}${slot}`,
+        family: fam.name,
+        kind,
+        slot,
+        templateId,
+        minGrade: fam.minGrade,
+        maxGrade: 10,
+      });
+    });
+  }
+}
+
 // 素材清單：依分類（家族順序 → 通用）再依名稱排序，輸出穩定。
 // 分類歸屬：既有/覆寫優先；名稱以家族名開頭者歸該家族（最長前綴，避免火龍/蒼火龍混淆）；
 // 名稱不含家族名但只被單一家族使用歸該家族；多家族共用歸通用素材。
@@ -190,7 +246,11 @@ const categoryOf = (name) => {
   if (usedBy && usedBy.size === 1) return [...usedBy][0];
   return '通用素材';
 };
-const categoryOrder = [...FAMILIES.map((f) => f.name), '焰狐龍', '碎龍', '通用素材'];
+const categoryOrder = [
+  ...FAMILIES.map((f) => f.name),
+  ...supplement.families.map((f) => f.name),
+  '通用素材',
+];
 const materials = [...usedMaterialNames]
   .map((name) => ({
     id: materialIdFor(name),
@@ -223,50 +283,26 @@ const out = `import type { Catalog, Equipment, Material } from '../domain/types'
  *
  * 逐級成本：模板 steps[k] = 到達第 k 個狀態（最低階 Lv1 起算）的成本，
  * 需求 = 目前位置之後到目標位置的 steps 加總，未製作從 steps[0]（含製作）起算。
- * 來源：${SOURCE_URL} 內嵌 DATA JSON，${VERIFIED_AT} 查證。
- * 焰狐龍素材清單與稀有度來自官方魔物頁面；焰狐龍、碎龍成本來源尚未收錄，標示資料未齊。
+ * 來源：${SOURCE_URL} 內嵌 DATA JSON，${VERIFIED_AT} 查證；
+ * 焰狐龍、碎龍該來源未收錄，成本轉錄自 mhn.quest 計算器
+ * （scripts/extract-mhn-quest.mjs，${VERIFIED_AT} 查證）。
  * 稀有度查不到的素材以 null 表示（顯示「未知」），不編造。
  */
 
 const LUDENS = '${SOURCE_URL}（內嵌逐級資料，${VERIFIED_AT} 查證）';
+const MHN_QUEST = 'https://mhn.quest/ 計算器逐級成本模板（${VERIFIED_AT} 查證）';
 
 const materials: Material[] = ${JSON.stringify(materials, null, 2)};
-
-// 焰狐龍（官方頁面素材與稀有度，成本未齊）
-const violetMaterials: Material[] = [
-  { id: 'violet-mizutsune-scale', name: '焰狐龍的鱗', rarity: 1, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-fur', name: '焰狐龍的白毛', rarity: 1, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-tail', name: '焰狐龍的尾巴', rarity: 2, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-claw', name: '焰狐龍的爪', rarity: 3, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-primefur', name: '焰狐龍的優質白毛', rarity: 4, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-primeclaw', name: '焰狐龍的優質利爪', rarity: 5, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-plate', name: '焰狐龍的逆鱗', rarity: 6, category: '焰狐龍', sources: ['焰狐龍'] },
-];
-
-// 碎龍（素材名自 guide.ludens.com.tw 魔物素材一覽，${VERIFIED_AT} 查證；稀有度未查證，成本未齊）
-const brachydiosMaterials: Material[] = [
-  '碎龍的黑曜甲', '碎龍的甲殼', '碎龍的高品質頭殼', '碎龍的拳部',
-  '碎龍的骨髓', '碎龍的頭殼', '碎龍的尾巴',
-].map((name, i) => ({
-  id: \`brachydios-mat-\${i}\`,
-  name,
-  rarity: null,
-  category: '碎龍',
-  sources: ['碎龍'],
-}));
 
 const equipment: Equipment[] = ${JSON.stringify(equipment, null, 2)};
 
 export const catalog: Catalog = {
-  version: '2026.12.23-self-use-3',
+  version: '2026.12.23-self-use-4',
   updatedAt: '${VERIFIED_AT}',
   sourceNote:
-    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（${VERIFIED_AT} 查證），收錄來源全部 ${FAMILIES.length} 家族；焰狐龍素材清單與稀有度來自官方魔物頁面，焰狐龍與碎龍成本數量來源尚未收錄。第三方資料無授權聲明，僅供自用。',
+    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（${VERIFIED_AT} 查證），收錄來源全部 ${FAMILIES.length} 家族；焰狐龍與碎龍成本轉錄自 mhn.quest 計算器（${VERIFIED_AT} 查證）。第三方資料無授權聲明，僅供自用。',
   materials: [
-    ...materials.filter((m) => m.category !== '通用素材'),
-    ...violetMaterials,
-    ...brachydiosMaterials,
-    ...materials.filter((m) => m.category === '通用素材'),
+    ...materials,
     { id: 'zenny', name: 'ZENNY', rarity: null, category: '通用素材', sources: ['狩獵／任務'] },
   ],
   templates: [
@@ -277,38 +313,14 @@ ${templates
       family: ${j(t.family)},
       kind: ${j(t.kind)},
       minGrade: ${t.minGrade},
-      source: LUDENS,
+      source: ${t.source},
       verifiedAt: '${VERIFIED_AT}',
       steps: ${JSON.stringify(t.steps)},
     },`,
   )
   .join('\n')}
   ],
-  equipment: [
-    ...equipment,
-    {
-      id: 'violet-mizutsune-hbg',
-      name: '焰狐龍重弩槍',
-      family: '焰狐龍',
-      kind: 'weapon',
-      slot: '重弩槍',
-      templateId: null,
-      minGrade: null,
-      maxGrade: 10,
-      note: '資料未齊：2026-12-17 季度 12 新登場，成本數量尚未收錄，不可計算。',
-    },
-    ...(['頭盔', '鎧甲', '腕甲', '腰甲', '護腿'] as const).map((slot, i) => ({
-      id: \`brachydios-armor-\${i}\`,
-      name: \`碎龍\${slot}\`,
-      family: '碎龍',
-      kind: 'armor' as const,
-      slot,
-      templateId: null,
-      minGrade: null,
-      maxGrade: 10,
-      note: '資料未齊：來源尚未收錄碎龍升級成本，不可計算。',
-    })),
-  ],
+  equipment,
 };
 `;
 

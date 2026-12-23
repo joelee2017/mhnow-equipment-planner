@@ -138,7 +138,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-12</p>
+        <p>App 版本 2026.12.23-13</p>
       </footer>
     </div>
   );

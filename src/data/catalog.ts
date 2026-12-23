@@ -6,12 +6,14 @@ import type { Catalog, Equipment, Material } from '../domain/types';
  *
  * 逐級成本：模板 steps[k] = 到達第 k 個狀態（最低階 Lv1 起算）的成本，
  * 需求 = 目前位置之後到目標位置的 steps 加總，未製作從 steps[0]（含製作）起算。
- * 來源：https://guide.ludens.com.tw/mhnow/upgrade/ 內嵌 DATA JSON，2026-12-23 查證。
- * 焰狐龍素材清單與稀有度來自官方魔物頁面；焰狐龍、碎龍成本來源尚未收錄，標示資料未齊。
+ * 來源：https://guide.ludens.com.tw/mhnow/upgrade/ 內嵌 DATA JSON，2026-12-23 查證；
+ * 焰狐龍、碎龍該來源未收錄，成本轉錄自 mhn.quest 計算器
+ * （scripts/extract-mhn-quest.mjs，2026-12-23 查證）。
  * 稀有度查不到的素材以 null 表示（顯示「未知」），不編造。
  */
 
 const LUDENS = 'https://guide.ludens.com.tw/mhnow/upgrade/（內嵌逐級資料，2026-12-23 查證）';
+const MHN_QUEST = 'https://mhn.quest/ 計算器逐級成本模板（2026-12-23 查證）';
 
 const materials: Material[] = [
   {
@@ -3678,6 +3680,132 @@ const materials: Material[] = [
     ]
   },
   {
+    "id": "violet-mizutsune-claw",
+    "name": "焰狐龍的爪",
+    "rarity": 3,
+    "category": "焰狐龍",
+    "sources": [
+      "焰狐龍"
+    ]
+  },
+  {
+    "id": "violet-mizutsune-fur",
+    "name": "焰狐龍的白毛",
+    "rarity": 1,
+    "category": "焰狐龍",
+    "sources": [
+      "焰狐龍"
+    ]
+  },
+  {
+    "id": "violet-mizutsune-tail",
+    "name": "焰狐龍的尾巴",
+    "rarity": 2,
+    "category": "焰狐龍",
+    "sources": [
+      "焰狐龍"
+    ]
+  },
+  {
+    "id": "violet-mizutsune-plate",
+    "name": "焰狐龍的逆鱗",
+    "rarity": 6,
+    "category": "焰狐龍",
+    "sources": [
+      "焰狐龍"
+    ]
+  },
+  {
+    "id": "violet-mizutsune-primefur",
+    "name": "焰狐龍的優質白毛",
+    "rarity": 4,
+    "category": "焰狐龍",
+    "sources": [
+      "焰狐龍"
+    ]
+  },
+  {
+    "id": "violet-mizutsune-primeclaw",
+    "name": "焰狐龍的優質利爪",
+    "rarity": 5,
+    "category": "焰狐龍",
+    "sources": [
+      "焰狐龍"
+    ]
+  },
+  {
+    "id": "violet-mizutsune-scale",
+    "name": "焰狐龍的鱗",
+    "rarity": 1,
+    "category": "焰狐龍",
+    "sources": [
+      "焰狐龍"
+    ]
+  },
+  {
+    "id": "brachydios-mat-1",
+    "name": "碎龍的甲殼",
+    "rarity": 1,
+    "category": "碎龍",
+    "sources": [
+      "碎龍"
+    ]
+  },
+  {
+    "id": "brachydios-mat-6",
+    "name": "碎龍的尾巴",
+    "rarity": 2,
+    "category": "碎龍",
+    "sources": [
+      "碎龍"
+    ]
+  },
+  {
+    "id": "brachydios-mat-3",
+    "name": "碎龍的拳部",
+    "rarity": 4,
+    "category": "碎龍",
+    "sources": [
+      "碎龍"
+    ]
+  },
+  {
+    "id": "brachydios-mat-4",
+    "name": "碎龍的骨髓",
+    "rarity": 5,
+    "category": "碎龍",
+    "sources": [
+      "碎龍"
+    ]
+  },
+  {
+    "id": "brachydios-mat-2",
+    "name": "碎龍的高品質頭殼",
+    "rarity": 6,
+    "category": "碎龍",
+    "sources": [
+      "碎龍"
+    ]
+  },
+  {
+    "id": "brachydios-mat-0",
+    "name": "碎龍的黑曜甲",
+    "rarity": 1,
+    "category": "碎龍",
+    "sources": [
+      "碎龍"
+    ]
+  },
+  {
+    "id": "brachydios-mat-5",
+    "name": "碎龍的頭殼",
+    "rarity": 3,
+    "category": "碎龍",
+    "sources": [
+      "碎龍"
+    ]
+  },
+  {
     "id": "mat-262a9888",
     "name": "上龍骨",
     "rarity": null,
@@ -3894,29 +4022,6 @@ const materials: Material[] = [
     ]
   }
 ];
-
-// 焰狐龍（官方頁面素材與稀有度，成本未齊）
-const violetMaterials: Material[] = [
-  { id: 'violet-mizutsune-scale', name: '焰狐龍的鱗', rarity: 1, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-fur', name: '焰狐龍的白毛', rarity: 1, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-tail', name: '焰狐龍的尾巴', rarity: 2, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-claw', name: '焰狐龍的爪', rarity: 3, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-primefur', name: '焰狐龍的優質白毛', rarity: 4, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-primeclaw', name: '焰狐龍的優質利爪', rarity: 5, category: '焰狐龍', sources: ['焰狐龍'] },
-  { id: 'violet-mizutsune-plate', name: '焰狐龍的逆鱗', rarity: 6, category: '焰狐龍', sources: ['焰狐龍'] },
-];
-
-// 碎龍（素材名自 guide.ludens.com.tw 魔物素材一覽，2026-12-23 查證；稀有度未查證，成本未齊）
-const brachydiosMaterials: Material[] = [
-  '碎龍的黑曜甲', '碎龍的甲殼', '碎龍的高品質頭殼', '碎龍的拳部',
-  '碎龍的骨髓', '碎龍的頭殼', '碎龍的尾巴',
-].map((name, i) => ({
-  id: `brachydios-mat-${i}`,
-  name,
-  rarity: null,
-  category: '碎龍',
-  sources: ['碎龍'],
-}));
 
 const equipment: Equipment[] = [
   {
@@ -14148,19 +14253,396 @@ const equipment: Equipment[] = [
     "templateId": "fam-75f62dd4-armor",
     "minGrade": 2,
     "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-0",
+    "name": "焰狐龍大劍",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "大劍",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-1",
+    "name": "焰狐龍單手劍",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "單手劍",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-2",
+    "name": "焰狐龍雙劍",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "雙劍",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-3",
+    "name": "焰狐龍太刀",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "太刀",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-4",
+    "name": "焰狐龍大錘",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "大錘",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-5",
+    "name": "焰狐龍狩獵笛",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "狩獵笛",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-6",
+    "name": "焰狐龍長槍",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "長槍",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-7",
+    "name": "焰狐龍銃槍",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "銃槍",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-8",
+    "name": "焰狐龍斬擊斧",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "斬擊斧",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-9",
+    "name": "焰狐龍充能斧",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "充能斧",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-10",
+    "name": "焰狐龍操蟲棍",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "操蟲棍",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-11",
+    "name": "焰狐龍弓",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "弓",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-hbg",
+    "name": "焰狐龍重弩槍",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "重弩槍",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-weapon-13",
+    "name": "焰狐龍輕弩槍",
+    "family": "焰狐龍",
+    "kind": "weapon",
+    "slot": "輕弩槍",
+    "templateId": "violet-mizutsune-weapon",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-armor-0",
+    "name": "焰狐龍頭盔",
+    "family": "焰狐龍",
+    "kind": "armor",
+    "slot": "頭盔",
+    "templateId": "violet-mizutsune-armor",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-armor-1",
+    "name": "焰狐龍鎧甲",
+    "family": "焰狐龍",
+    "kind": "armor",
+    "slot": "鎧甲",
+    "templateId": "violet-mizutsune-armor",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-armor-2",
+    "name": "焰狐龍腕甲",
+    "family": "焰狐龍",
+    "kind": "armor",
+    "slot": "腕甲",
+    "templateId": "violet-mizutsune-armor",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-armor-3",
+    "name": "焰狐龍腰甲",
+    "family": "焰狐龍",
+    "kind": "armor",
+    "slot": "腰甲",
+    "templateId": "violet-mizutsune-armor",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "violet-mizutsune-armor-4",
+    "name": "焰狐龍護腿",
+    "family": "焰狐龍",
+    "kind": "armor",
+    "slot": "護腿",
+    "templateId": "violet-mizutsune-armor",
+    "minGrade": 6,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-0",
+    "name": "碎龍大劍",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "大劍",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-1",
+    "name": "碎龍單手劍",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "單手劍",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-2",
+    "name": "碎龍雙劍",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "雙劍",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-3",
+    "name": "碎龍太刀",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "太刀",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-4",
+    "name": "碎龍大錘",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "大錘",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-5",
+    "name": "碎龍狩獵笛",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "狩獵笛",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-6",
+    "name": "碎龍長槍",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "長槍",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-7",
+    "name": "碎龍銃槍",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "銃槍",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-8",
+    "name": "碎龍斬擊斧",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "斬擊斧",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-9",
+    "name": "碎龍充能斧",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "充能斧",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-10",
+    "name": "碎龍操蟲棍",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "操蟲棍",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-11",
+    "name": "碎龍弓",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "弓",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-12",
+    "name": "碎龍重弩槍",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "重弩槍",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-weapon-13",
+    "name": "碎龍輕弩槍",
+    "family": "碎龍",
+    "kind": "weapon",
+    "slot": "輕弩槍",
+    "templateId": "brachydios-weapon",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-armor-0",
+    "name": "碎龍頭盔",
+    "family": "碎龍",
+    "kind": "armor",
+    "slot": "頭盔",
+    "templateId": "brachydios-armor",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-armor-1",
+    "name": "碎龍鎧甲",
+    "family": "碎龍",
+    "kind": "armor",
+    "slot": "鎧甲",
+    "templateId": "brachydios-armor",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-armor-2",
+    "name": "碎龍腕甲",
+    "family": "碎龍",
+    "kind": "armor",
+    "slot": "腕甲",
+    "templateId": "brachydios-armor",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-armor-3",
+    "name": "碎龍腰甲",
+    "family": "碎龍",
+    "kind": "armor",
+    "slot": "腰甲",
+    "templateId": "brachydios-armor",
+    "minGrade": 5,
+    "maxGrade": 10
+  },
+  {
+    "id": "brachydios-armor-4",
+    "name": "碎龍護腿",
+    "family": "碎龍",
+    "kind": "armor",
+    "slot": "護腿",
+    "templateId": "brachydios-armor",
+    "minGrade": 5,
+    "maxGrade": 10
   }
 ];
 
 export const catalog: Catalog = {
-  version: '2026.12.23-self-use-3',
+  version: '2026.12.23-self-use-4',
   updatedAt: '2026-12-23',
   sourceNote:
-    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（2026-12-23 查證），收錄來源全部 70 家族；焰狐龍素材清單與稀有度來自官方魔物頁面，焰狐龍與碎龍成本數量來源尚未收錄。第三方資料無授權聲明，僅供自用。',
+    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（2026-12-23 查證），收錄來源全部 70 家族；焰狐龍與碎龍成本轉錄自 mhn.quest 計算器（2026-12-23 查證）。第三方資料無授權聲明，僅供自用。',
   materials: [
-    ...materials.filter((m) => m.category !== '通用素材'),
-    ...violetMaterials,
-    ...brachydiosMaterials,
-    ...materials.filter((m) => m.category === '通用素材'),
+    ...materials,
     { id: 'zenny', name: 'ZENNY', rarity: null, category: '通用素材', sources: ['狩獵／任務'] },
   ],
   templates: [
@@ -15559,30 +16041,42 @@ export const catalog: Catalog = {
       verifiedAt: '2026-12-23',
       steps: [{"zenny":300,"cost":[{"materialId":"mat-78d21af7","quantity":1}]},{"zenny":100,"cost":[{"materialId":"iron-ore","quantity":4},{"materialId":"machalite-ore","quantity":4}]},{"zenny":150,"cost":[{"materialId":"iron-ore","quantity":4},{"materialId":"mat-c2717571","quantity":3}]},{"zenny":200,"cost":[{"materialId":"iron-ore","quantity":4},{"materialId":"machalite-ore","quantity":4}]},{"zenny":250,"cost":[{"materialId":"iron-ore","quantity":4},{"materialId":"earth-crystal","quantity":10}]},{"zenny":600,"cost":[{"materialId":"mat-78d21af7","quantity":1},{"materialId":"machalite-ore","quantity":8}]},{"zenny":200,"cost":[{"materialId":"iron-ore","quantity":8},{"materialId":"wingdrake-hide","quantity":9}]},{"zenny":300,"cost":[{"materialId":"iron-ore","quantity":8},{"materialId":"mat-c2717571","quantity":5}]},{"zenny":400,"cost":[{"materialId":"iron-ore","quantity":8},{"materialId":"wingdrake-hide","quantity":9}]},{"zenny":500,"cost":[{"materialId":"iron-ore","quantity":8},{"materialId":"earth-crystal","quantity":15}]},{"zenny":900,"cost":[{"materialId":"mat-78d21af7","quantity":2},{"materialId":"machalite-ore","quantity":15},{"materialId":"dragonite-ore","quantity":6}]},{"zenny":300,"cost":[{"materialId":"iron-ore","quantity":13},{"materialId":"wingdrake-hide","quantity":24}]},{"zenny":450,"cost":[{"materialId":"iron-ore","quantity":13},{"materialId":"mat-c2717571","quantity":8}]},{"zenny":600,"cost":[{"materialId":"iron-ore","quantity":13},{"materialId":"wingdrake-hide","quantity":24}]},{"zenny":750,"cost":[{"materialId":"iron-ore","quantity":13},{"materialId":"earth-crystal","quantity":20}]},{"zenny":1500,"cost":[{"materialId":"mat-78d21af7","quantity":2},{"materialId":"machalite-ore","quantity":20},{"materialId":"dragonite-ore","quantity":8}]},{"zenny":500,"cost":[{"materialId":"iron-ore","quantity":17},{"materialId":"wingdrake-hide","quantity":32}]},{"zenny":750,"cost":[{"materialId":"iron-ore","quantity":17},{"materialId":"mat-c2717571","quantity":15}]},{"zenny":1000,"cost":[{"materialId":"iron-ore","quantity":17},{"materialId":"wingdrake-hide","quantity":32}]},{"zenny":1250,"cost":[{"materialId":"iron-ore","quantity":17},{"materialId":"earth-crystal","quantity":25}]},{"zenny":3000,"cost":[{"materialId":"mat-78d21af7","quantity":4},{"materialId":"machalite-ore","quantity":30},{"materialId":"dragonite-ore","quantity":15},{"materialId":"armor-refining-parts","quantity":1}]},{"zenny":1000,"cost":[{"materialId":"iron-ore","quantity":21},{"materialId":"wingdrake-hide","quantity":44}]},{"zenny":1500,"cost":[{"materialId":"iron-ore","quantity":21},{"materialId":"mat-c2717571","quantity":20}]},{"zenny":2000,"cost":[{"materialId":"iron-ore","quantity":21},{"materialId":"wingdrake-hide","quantity":44}]},{"zenny":2500,"cost":[{"materialId":"iron-ore","quantity":21},{"materialId":"earth-crystal","quantity":30}]},{"zenny":6000,"cost":[{"materialId":"mat-78d21af7","quantity":4},{"materialId":"machalite-ore","quantity":40},{"materialId":"dragonite-ore","quantity":20},{"materialId":"armor-refining-parts","quantity":3}]},{"zenny":2000,"cost":[{"materialId":"iron-ore","quantity":28},{"materialId":"wingdrake-hide","quantity":50}]},{"zenny":3000,"cost":[{"materialId":"iron-ore","quantity":28},{"materialId":"mat-c2717571","quantity":30}]},{"zenny":4000,"cost":[{"materialId":"iron-ore","quantity":28},{"materialId":"wingdrake-hide","quantity":50}]},{"zenny":5000,"cost":[{"materialId":"iron-ore","quantity":28},{"materialId":"earth-crystal","quantity":40}]},{"zenny":12000,"cost":[{"materialId":"mat-78d21af7","quantity":5},{"materialId":"wyvern-gem-shard","quantity":2},{"materialId":"dragonite-ore","quantity":30},{"materialId":"armor-refining-parts","quantity":5}]},{"zenny":4000,"cost":[{"materialId":"iron-ore","quantity":35},{"materialId":"wingdrake-hide","quantity":60}]},{"zenny":6000,"cost":[{"materialId":"iron-ore","quantity":35},{"materialId":"wyvern-gem-shard","quantity":2},{"materialId":"mat-c2717571","quantity":40},{"materialId":"machalite-ore","quantity":50}]},{"zenny":8000,"cost":[{"materialId":"iron-ore","quantity":35},{"materialId":"wingdrake-hide","quantity":60}]},{"zenny":10000,"cost":[{"materialId":"iron-ore","quantity":70},{"materialId":"wyvern-gem-shard","quantity":2},{"materialId":"earth-crystal","quantity":50}]},{"zenny":30000,"cost":[{"materialId":"mat-78d21af7","quantity":6},{"materialId":"wyvern-gem-shard","quantity":3},{"materialId":"dragonite-ore","quantity":40},{"materialId":"armor-refining-parts","quantity":7}]},{"zenny":10000,"cost":[{"materialId":"iron-ore","quantity":35},{"materialId":"wingdrake-hide","quantity":70}]},{"zenny":15000,"cost":[{"materialId":"iron-ore","quantity":35},{"materialId":"wyvern-gem-shard","quantity":3},{"materialId":"mat-c2717571","quantity":50},{"materialId":"machalite-ore","quantity":60}]},{"zenny":20000,"cost":[{"materialId":"iron-ore","quantity":35},{"materialId":"wingdrake-hide","quantity":70}]},{"zenny":25000,"cost":[{"materialId":"iron-ore","quantity":105},{"materialId":"wyvern-gem-shard","quantity":3},{"materialId":"earth-crystal","quantity":60}]},{"zenny":75000,"cost":[{"materialId":"mat-78d21af7","quantity":7},{"materialId":"wyvern-gem-shard","quantity":5},{"materialId":"dragonite-ore","quantity":50},{"materialId":"armor-refining-parts","quantity":9}]},{"zenny":25000,"cost":[{"materialId":"iron-ore","quantity":35},{"materialId":"wingdrake-hide","quantity":80}]},{"zenny":37500,"cost":[{"materialId":"iron-ore","quantity":35},{"materialId":"wyvern-gem-shard","quantity":10},{"materialId":"mat-c2717571","quantity":60},{"materialId":"machalite-ore","quantity":70}]},{"zenny":50000,"cost":[{"materialId":"iron-ore","quantity":35},{"materialId":"wingdrake-hide","quantity":80}]},{"zenny":62500,"cost":[{"materialId":"iron-ore","quantity":140},{"materialId":"wyvern-gem-shard","quantity":15},{"materialId":"earth-crystal","quantity":70}]}],
     },
-  ],
-  equipment: [
-    ...equipment,
     {
-      id: 'violet-mizutsune-hbg',
-      name: '焰狐龍重弩槍',
-      family: '焰狐龍',
-      kind: 'weapon',
-      slot: '重弩槍',
-      templateId: null,
-      minGrade: null,
-      maxGrade: 10,
-      note: '資料未齊：2026-12-17 季度 12 新登場，成本數量尚未收錄，不可計算。',
+      id: "violet-mizutsune-weapon",
+      family: "焰狐龍",
+      kind: "weapon",
+      minGrade: 6,
+      source: MHN_QUEST,
+      verifiedAt: '2026-12-23',
+      steps: [{"zenny":3000,"cost":[{"materialId":"violet-mizutsune-scale","quantity":9},{"materialId":"weapon-refining-parts","quantity":1},{"materialId":"violet-mizutsune-primefur","quantity":4},{"materialId":"violet-mizutsune-primeclaw","quantity":2}]},{"zenny":1000,"cost":[{"materialId":"sharp-claw","quantity":44},{"materialId":"violet-mizutsune-scale","quantity":9},{"materialId":"iron-ore","quantity":32}]},{"zenny":1500,"cost":[{"materialId":"mat-07708c3f","quantity":20},{"materialId":"violet-mizutsune-scale","quantity":9},{"materialId":"violet-mizutsune-tail","quantity":12},{"materialId":"violet-mizutsune-claw","quantity":10}]},{"zenny":2000,"cost":[{"materialId":"sharp-claw","quantity":44},{"materialId":"violet-mizutsune-scale","quantity":9},{"materialId":"iron-ore","quantity":32}]},{"zenny":2500,"cost":[{"materialId":"violet-mizutsune-scale","quantity":9},{"materialId":"machalite-ore","quantity":20},{"materialId":"earth-crystal","quantity":20},{"materialId":"dragonite-ore","quantity":7}]},{"zenny":6000,"cost":[{"materialId":"violet-mizutsune-scale","quantity":12},{"materialId":"weapon-refining-parts","quantity":3},{"materialId":"violet-mizutsune-primefur","quantity":8},{"materialId":"violet-mizutsune-primeclaw","quantity":3}]},{"zenny":2000,"cost":[{"materialId":"sharp-claw","quantity":51},{"materialId":"violet-mizutsune-scale","quantity":12},{"materialId":"iron-ore","quantity":42}]},{"zenny":3000,"cost":[{"materialId":"mat-07708c3f","quantity":31},{"materialId":"violet-mizutsune-scale","quantity":12},{"materialId":"violet-mizutsune-tail","quantity":20},{"materialId":"violet-mizutsune-claw","quantity":15}]},{"zenny":4000,"cost":[{"materialId":"sharp-claw","quantity":51},{"materialId":"violet-mizutsune-scale","quantity":12},{"materialId":"iron-ore","quantity":42}]},{"zenny":5000,"cost":[{"materialId":"violet-mizutsune-scale","quantity":12},{"materialId":"machalite-ore","quantity":30},{"materialId":"earth-crystal","quantity":31},{"materialId":"dragonite-ore","quantity":11}]},{"zenny":12000,"cost":[{"materialId":"weapon-refining-parts","quantity":5},{"materialId":"violet-mizutsune-primeclaw","quantity":8},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":4000,"cost":[{"materialId":"sharp-claw","quantity":64},{"materialId":"iron-ore","quantity":53},{"materialId":"violet-mizutsune-tail","quantity":30}]},{"zenny":6000,"cost":[{"materialId":"mat-07708c3f","quantity":41},{"materialId":"machalite-ore","quantity":40},{"materialId":"violet-mizutsune-claw","quantity":20},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":8000,"cost":[{"materialId":"sharp-claw","quantity":64},{"materialId":"iron-ore","quantity":53},{"materialId":"violet-mizutsune-primefur","quantity":15}]},{"zenny":10000,"cost":[{"materialId":"violet-mizutsune-scale","quantity":50},{"materialId":"earth-crystal","quantity":41},{"materialId":"dragonite-ore","quantity":17},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":30000,"cost":[{"materialId":"weapon-refining-parts","quantity":7},{"materialId":"violet-mizutsune-primeclaw","quantity":12},{"materialId":"violet-mizutsune-plate","quantity":3}]},{"zenny":10000,"cost":[{"materialId":"sharp-claw","quantity":73},{"materialId":"iron-ore","quantity":61},{"materialId":"violet-mizutsune-tail","quantity":40}]},{"zenny":15000,"cost":[{"materialId":"mat-07708c3f","quantity":52},{"materialId":"machalite-ore","quantity":49},{"materialId":"violet-mizutsune-claw","quantity":30},{"materialId":"violet-mizutsune-plate","quantity":3}]},{"zenny":20000,"cost":[{"materialId":"sharp-claw","quantity":73},{"materialId":"iron-ore","quantity":61},{"materialId":"violet-mizutsune-primefur","quantity":20}]},{"zenny":25000,"cost":[{"materialId":"violet-mizutsune-scale","quantity":100},{"materialId":"earth-crystal","quantity":52},{"materialId":"dragonite-ore","quantity":21},{"materialId":"violet-mizutsune-plate","quantity":3}]},{"zenny":75000,"cost":[{"materialId":"weapon-refining-parts","quantity":9},{"materialId":"violet-mizutsune-primeclaw","quantity":20},{"materialId":"violet-mizutsune-plate","quantity":4}]},{"zenny":25000,"cost":[{"materialId":"sharp-claw","quantity":85},{"materialId":"iron-ore","quantity":73},{"materialId":"violet-mizutsune-tail","quantity":50}]},{"zenny":37500,"cost":[{"materialId":"mat-07708c3f","quantity":63},{"materialId":"machalite-ore","quantity":59},{"materialId":"violet-mizutsune-claw","quantity":40},{"materialId":"violet-mizutsune-plate","quantity":4}]},{"zenny":50000,"cost":[{"materialId":"sharp-claw","quantity":85},{"materialId":"iron-ore","quantity":73},{"materialId":"violet-mizutsune-primefur","quantity":30}]},{"zenny":62500,"cost":[{"materialId":"violet-mizutsune-scale","quantity":150},{"materialId":"earth-crystal","quantity":63},{"materialId":"dragonite-ore","quantity":31},{"materialId":"violet-mizutsune-plate","quantity":4}]}],
     },
-    ...(['頭盔', '鎧甲', '腕甲', '腰甲', '護腿'] as const).map((slot, i) => ({
-      id: `brachydios-armor-${i}`,
-      name: `碎龍${slot}`,
-      family: '碎龍',
-      kind: 'armor' as const,
-      slot,
-      templateId: null,
-      minGrade: null,
-      maxGrade: 10,
-      note: '資料未齊：來源尚未收錄碎龍升級成本，不可計算。',
-    })),
+    {
+      id: "violet-mizutsune-armor",
+      family: "焰狐龍",
+      kind: "armor",
+      minGrade: 6,
+      source: MHN_QUEST,
+      verifiedAt: '2026-12-23',
+      steps: [{"zenny":3000,"cost":[{"materialId":"violet-mizutsune-fur","quantity":6},{"materialId":"armor-refining-parts","quantity":1},{"materialId":"violet-mizutsune-primefur","quantity":2},{"materialId":"violet-mizutsune-primeclaw","quantity":2}]},{"zenny":1000,"cost":[{"materialId":"violet-mizutsune-fur","quantity":6},{"materialId":"wingdrake-hide","quantity":31},{"materialId":"iron-ore","quantity":22}]},{"zenny":1500,"cost":[{"materialId":"mat-07708c3f","quantity":14},{"materialId":"violet-mizutsune-fur","quantity":6},{"materialId":"violet-mizutsune-tail","quantity":6},{"materialId":"violet-mizutsune-claw","quantity":5}]},{"zenny":2000,"cost":[{"materialId":"violet-mizutsune-fur","quantity":6},{"materialId":"wingdrake-hide","quantity":31},{"materialId":"iron-ore","quantity":22}]},{"zenny":2500,"cost":[{"materialId":"violet-mizutsune-fur","quantity":6},{"materialId":"machalite-ore","quantity":14},{"materialId":"earth-crystal","quantity":14},{"materialId":"dragonite-ore","quantity":5}]},{"zenny":6000,"cost":[{"materialId":"violet-mizutsune-fur","quantity":8},{"materialId":"armor-refining-parts","quantity":3},{"materialId":"violet-mizutsune-primefur","quantity":4},{"materialId":"violet-mizutsune-primeclaw","quantity":2}]},{"zenny":2000,"cost":[{"materialId":"violet-mizutsune-fur","quantity":8},{"materialId":"wingdrake-hide","quantity":36},{"materialId":"iron-ore","quantity":29}]},{"zenny":3000,"cost":[{"materialId":"mat-07708c3f","quantity":22},{"materialId":"violet-mizutsune-fur","quantity":8},{"materialId":"violet-mizutsune-tail","quantity":10},{"materialId":"violet-mizutsune-claw","quantity":7}]},{"zenny":4000,"cost":[{"materialId":"violet-mizutsune-fur","quantity":8},{"materialId":"wingdrake-hide","quantity":36},{"materialId":"iron-ore","quantity":29}]},{"zenny":5000,"cost":[{"materialId":"violet-mizutsune-fur","quantity":8},{"materialId":"machalite-ore","quantity":21},{"materialId":"earth-crystal","quantity":22},{"materialId":"dragonite-ore","quantity":8}]},{"zenny":12000,"cost":[{"materialId":"armor-refining-parts","quantity":5},{"materialId":"violet-mizutsune-primeclaw","quantity":4},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":4000,"cost":[{"materialId":"wingdrake-hide","quantity":45},{"materialId":"iron-ore","quantity":37},{"materialId":"violet-mizutsune-tail","quantity":15}]},{"zenny":6000,"cost":[{"materialId":"mat-07708c3f","quantity":29},{"materialId":"machalite-ore","quantity":28},{"materialId":"violet-mizutsune-claw","quantity":10},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":8000,"cost":[{"materialId":"wingdrake-hide","quantity":45},{"materialId":"iron-ore","quantity":37},{"materialId":"violet-mizutsune-primefur","quantity":7}]},{"zenny":10000,"cost":[{"materialId":"violet-mizutsune-fur","quantity":35},{"materialId":"earth-crystal","quantity":29},{"materialId":"dragonite-ore","quantity":12},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":30000,"cost":[{"materialId":"armor-refining-parts","quantity":7},{"materialId":"violet-mizutsune-primeclaw","quantity":6},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":10000,"cost":[{"materialId":"wingdrake-hide","quantity":51},{"materialId":"iron-ore","quantity":43},{"materialId":"violet-mizutsune-tail","quantity":20}]},{"zenny":15000,"cost":[{"materialId":"mat-07708c3f","quantity":36},{"materialId":"machalite-ore","quantity":34},{"materialId":"violet-mizutsune-claw","quantity":15},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":20000,"cost":[{"materialId":"wingdrake-hide","quantity":51},{"materialId":"iron-ore","quantity":43},{"materialId":"violet-mizutsune-primefur","quantity":10}]},{"zenny":25000,"cost":[{"materialId":"violet-mizutsune-fur","quantity":70},{"materialId":"earth-crystal","quantity":36},{"materialId":"dragonite-ore","quantity":15},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":75000,"cost":[{"materialId":"armor-refining-parts","quantity":9},{"materialId":"violet-mizutsune-primeclaw","quantity":10},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":25000,"cost":[{"materialId":"wingdrake-hide","quantity":60},{"materialId":"iron-ore","quantity":51},{"materialId":"violet-mizutsune-tail","quantity":25}]},{"zenny":37500,"cost":[{"materialId":"mat-07708c3f","quantity":44},{"materialId":"machalite-ore","quantity":41},{"materialId":"violet-mizutsune-claw","quantity":20},{"materialId":"violet-mizutsune-plate","quantity":2}]},{"zenny":50000,"cost":[{"materialId":"wingdrake-hide","quantity":60},{"materialId":"iron-ore","quantity":51},{"materialId":"violet-mizutsune-primefur","quantity":15}]},{"zenny":62500,"cost":[{"materialId":"violet-mizutsune-fur","quantity":100},{"materialId":"earth-crystal","quantity":44},{"materialId":"dragonite-ore","quantity":22},{"materialId":"violet-mizutsune-plate","quantity":2}]}],
+    },
+    {
+      id: "brachydios-weapon",
+      family: "碎龍",
+      kind: "weapon",
+      minGrade: 5,
+      source: MHN_QUEST,
+      verifiedAt: '2026-12-23',
+      steps: [{"zenny":1500,"cost":[{"materialId":"brachydios-mat-0","quantity":4},{"materialId":"machalite-ore","quantity":8},{"materialId":"brachydios-mat-5","quantity":2},{"materialId":"brachydios-mat-3","quantity":2}]},{"zenny":500,"cost":[{"materialId":"sharp-claw","quantity":22},{"materialId":"brachydios-mat-0","quantity":6},{"materialId":"iron-ore","quantity":16}]},{"zenny":750,"cost":[{"materialId":"brachydios-mat-0","quantity":6},{"materialId":"mat-dc0df8fc","quantity":10},{"materialId":"brachydios-mat-6","quantity":6}]},{"zenny":1000,"cost":[{"materialId":"sharp-claw","quantity":22},{"materialId":"brachydios-mat-0","quantity":6},{"materialId":"iron-ore","quantity":16}]},{"zenny":1250,"cost":[{"materialId":"brachydios-mat-0","quantity":6},{"materialId":"dragonite-ore","quantity":4},{"materialId":"mat-fc0e720f","quantity":12}]},{"zenny":3000,"cost":[{"materialId":"brachydios-mat-0","quantity":9},{"materialId":"weapon-refining-parts","quantity":1},{"materialId":"brachydios-mat-3","quantity":4},{"materialId":"brachydios-mat-4","quantity":2}]},{"zenny":1000,"cost":[{"materialId":"sharp-claw","quantity":44},{"materialId":"brachydios-mat-0","quantity":9},{"materialId":"iron-ore","quantity":32}]},{"zenny":1500,"cost":[{"materialId":"brachydios-mat-0","quantity":9},{"materialId":"mat-dc0df8fc","quantity":20},{"materialId":"brachydios-mat-6","quantity":12},{"materialId":"brachydios-mat-5","quantity":10}]},{"zenny":2000,"cost":[{"materialId":"sharp-claw","quantity":44},{"materialId":"brachydios-mat-0","quantity":9},{"materialId":"iron-ore","quantity":32}]},{"zenny":2500,"cost":[{"materialId":"brachydios-mat-0","quantity":9},{"materialId":"machalite-ore","quantity":20},{"materialId":"dragonite-ore","quantity":7},{"materialId":"mat-fc0e720f","quantity":20}]},{"zenny":6000,"cost":[{"materialId":"brachydios-mat-0","quantity":12},{"materialId":"weapon-refining-parts","quantity":3},{"materialId":"brachydios-mat-3","quantity":8},{"materialId":"brachydios-mat-4","quantity":3}]},{"zenny":2000,"cost":[{"materialId":"sharp-claw","quantity":51},{"materialId":"brachydios-mat-0","quantity":12},{"materialId":"iron-ore","quantity":42}]},{"zenny":3000,"cost":[{"materialId":"brachydios-mat-0","quantity":12},{"materialId":"mat-dc0df8fc","quantity":31},{"materialId":"brachydios-mat-6","quantity":20},{"materialId":"brachydios-mat-5","quantity":15}]},{"zenny":4000,"cost":[{"materialId":"sharp-claw","quantity":51},{"materialId":"brachydios-mat-0","quantity":12},{"materialId":"iron-ore","quantity":42}]},{"zenny":5000,"cost":[{"materialId":"brachydios-mat-0","quantity":12},{"materialId":"machalite-ore","quantity":30},{"materialId":"dragonite-ore","quantity":11},{"materialId":"mat-fc0e720f","quantity":31}]},{"zenny":12000,"cost":[{"materialId":"weapon-refining-parts","quantity":5},{"materialId":"brachydios-mat-4","quantity":8},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":4000,"cost":[{"materialId":"sharp-claw","quantity":64},{"materialId":"iron-ore","quantity":53},{"materialId":"brachydios-mat-6","quantity":30}]},{"zenny":6000,"cost":[{"materialId":"mat-dc0df8fc","quantity":41},{"materialId":"machalite-ore","quantity":40},{"materialId":"brachydios-mat-5","quantity":20},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":8000,"cost":[{"materialId":"sharp-claw","quantity":64},{"materialId":"iron-ore","quantity":53},{"materialId":"brachydios-mat-3","quantity":15}]},{"zenny":10000,"cost":[{"materialId":"brachydios-mat-0","quantity":50},{"materialId":"dragonite-ore","quantity":17},{"materialId":"mat-fc0e720f","quantity":41},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":30000,"cost":[{"materialId":"weapon-refining-parts","quantity":7},{"materialId":"brachydios-mat-4","quantity":12},{"materialId":"brachydios-mat-2","quantity":3}]},{"zenny":10000,"cost":[{"materialId":"sharp-claw","quantity":73},{"materialId":"iron-ore","quantity":61},{"materialId":"brachydios-mat-6","quantity":40}]},{"zenny":15000,"cost":[{"materialId":"mat-dc0df8fc","quantity":52},{"materialId":"machalite-ore","quantity":49},{"materialId":"brachydios-mat-5","quantity":30},{"materialId":"brachydios-mat-2","quantity":3}]},{"zenny":20000,"cost":[{"materialId":"sharp-claw","quantity":73},{"materialId":"iron-ore","quantity":61},{"materialId":"brachydios-mat-3","quantity":20}]},{"zenny":25000,"cost":[{"materialId":"brachydios-mat-0","quantity":100},{"materialId":"dragonite-ore","quantity":21},{"materialId":"mat-fc0e720f","quantity":52},{"materialId":"brachydios-mat-2","quantity":3}]},{"zenny":75000,"cost":[{"materialId":"weapon-refining-parts","quantity":9},{"materialId":"brachydios-mat-4","quantity":20},{"materialId":"brachydios-mat-2","quantity":4}]},{"zenny":25000,"cost":[{"materialId":"sharp-claw","quantity":85},{"materialId":"iron-ore","quantity":73},{"materialId":"brachydios-mat-6","quantity":50}]},{"zenny":37500,"cost":[{"materialId":"mat-dc0df8fc","quantity":63},{"materialId":"machalite-ore","quantity":59},{"materialId":"brachydios-mat-5","quantity":40},{"materialId":"brachydios-mat-2","quantity":4}]},{"zenny":50000,"cost":[{"materialId":"sharp-claw","quantity":85},{"materialId":"iron-ore","quantity":73},{"materialId":"brachydios-mat-3","quantity":30}]},{"zenny":62500,"cost":[{"materialId":"brachydios-mat-0","quantity":150},{"materialId":"dragonite-ore","quantity":31},{"materialId":"mat-fc0e720f","quantity":63},{"materialId":"brachydios-mat-2","quantity":4}]}],
+    },
+    {
+      id: "brachydios-armor",
+      family: "碎龍",
+      kind: "armor",
+      minGrade: 5,
+      source: MHN_QUEST,
+      verifiedAt: '2026-12-23',
+      steps: [{"zenny":1500,"cost":[{"materialId":"brachydios-mat-1","quantity":3},{"materialId":"machalite-ore","quantity":6},{"materialId":"brachydios-mat-5","quantity":2},{"materialId":"brachydios-mat-3","quantity":2}]},{"zenny":500,"cost":[{"materialId":"brachydios-mat-1","quantity":4},{"materialId":"wingdrake-hide","quantity":15},{"materialId":"iron-ore","quantity":11}]},{"zenny":750,"cost":[{"materialId":"brachydios-mat-1","quantity":4},{"materialId":"mat-dc0df8fc","quantity":9},{"materialId":"brachydios-mat-6","quantity":3}]},{"zenny":1000,"cost":[{"materialId":"brachydios-mat-1","quantity":4},{"materialId":"wingdrake-hide","quantity":15},{"materialId":"iron-ore","quantity":11}]},{"zenny":1250,"cost":[{"materialId":"brachydios-mat-1","quantity":4},{"materialId":"dragonite-ore","quantity":3},{"materialId":"mat-fc0e720f","quantity":9}]},{"zenny":3000,"cost":[{"materialId":"brachydios-mat-1","quantity":6},{"materialId":"armor-refining-parts","quantity":1},{"materialId":"brachydios-mat-3","quantity":2},{"materialId":"brachydios-mat-4","quantity":2}]},{"zenny":1000,"cost":[{"materialId":"brachydios-mat-1","quantity":6},{"materialId":"wingdrake-hide","quantity":31},{"materialId":"iron-ore","quantity":22}]},{"zenny":1500,"cost":[{"materialId":"brachydios-mat-1","quantity":6},{"materialId":"mat-dc0df8fc","quantity":14},{"materialId":"brachydios-mat-6","quantity":6},{"materialId":"brachydios-mat-5","quantity":5}]},{"zenny":2000,"cost":[{"materialId":"brachydios-mat-1","quantity":6},{"materialId":"wingdrake-hide","quantity":31},{"materialId":"iron-ore","quantity":22}]},{"zenny":2500,"cost":[{"materialId":"brachydios-mat-1","quantity":6},{"materialId":"machalite-ore","quantity":14},{"materialId":"dragonite-ore","quantity":5},{"materialId":"mat-fc0e720f","quantity":14}]},{"zenny":6000,"cost":[{"materialId":"brachydios-mat-1","quantity":8},{"materialId":"armor-refining-parts","quantity":3},{"materialId":"brachydios-mat-3","quantity":4},{"materialId":"brachydios-mat-4","quantity":2}]},{"zenny":2000,"cost":[{"materialId":"brachydios-mat-1","quantity":8},{"materialId":"wingdrake-hide","quantity":36},{"materialId":"iron-ore","quantity":29}]},{"zenny":3000,"cost":[{"materialId":"brachydios-mat-1","quantity":8},{"materialId":"mat-dc0df8fc","quantity":22},{"materialId":"brachydios-mat-6","quantity":10},{"materialId":"brachydios-mat-5","quantity":7}]},{"zenny":4000,"cost":[{"materialId":"brachydios-mat-1","quantity":8},{"materialId":"wingdrake-hide","quantity":36},{"materialId":"iron-ore","quantity":29}]},{"zenny":5000,"cost":[{"materialId":"brachydios-mat-1","quantity":8},{"materialId":"machalite-ore","quantity":21},{"materialId":"dragonite-ore","quantity":8},{"materialId":"mat-fc0e720f","quantity":22}]},{"zenny":12000,"cost":[{"materialId":"armor-refining-parts","quantity":5},{"materialId":"brachydios-mat-4","quantity":4},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":4000,"cost":[{"materialId":"wingdrake-hide","quantity":45},{"materialId":"iron-ore","quantity":37},{"materialId":"brachydios-mat-6","quantity":15}]},{"zenny":6000,"cost":[{"materialId":"mat-dc0df8fc","quantity":29},{"materialId":"machalite-ore","quantity":28},{"materialId":"brachydios-mat-5","quantity":10},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":8000,"cost":[{"materialId":"wingdrake-hide","quantity":45},{"materialId":"iron-ore","quantity":37},{"materialId":"brachydios-mat-3","quantity":7}]},{"zenny":10000,"cost":[{"materialId":"brachydios-mat-1","quantity":35},{"materialId":"dragonite-ore","quantity":12},{"materialId":"mat-fc0e720f","quantity":29},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":30000,"cost":[{"materialId":"armor-refining-parts","quantity":7},{"materialId":"brachydios-mat-4","quantity":6},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":10000,"cost":[{"materialId":"wingdrake-hide","quantity":51},{"materialId":"iron-ore","quantity":43},{"materialId":"brachydios-mat-6","quantity":20}]},{"zenny":15000,"cost":[{"materialId":"mat-dc0df8fc","quantity":36},{"materialId":"machalite-ore","quantity":34},{"materialId":"brachydios-mat-5","quantity":15},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":20000,"cost":[{"materialId":"wingdrake-hide","quantity":51},{"materialId":"iron-ore","quantity":43},{"materialId":"brachydios-mat-3","quantity":10}]},{"zenny":25000,"cost":[{"materialId":"brachydios-mat-1","quantity":70},{"materialId":"dragonite-ore","quantity":15},{"materialId":"mat-fc0e720f","quantity":36},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":75000,"cost":[{"materialId":"armor-refining-parts","quantity":9},{"materialId":"brachydios-mat-4","quantity":10},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":25000,"cost":[{"materialId":"wingdrake-hide","quantity":60},{"materialId":"iron-ore","quantity":51},{"materialId":"brachydios-mat-6","quantity":25}]},{"zenny":37500,"cost":[{"materialId":"mat-dc0df8fc","quantity":44},{"materialId":"machalite-ore","quantity":41},{"materialId":"brachydios-mat-5","quantity":20},{"materialId":"brachydios-mat-2","quantity":2}]},{"zenny":50000,"cost":[{"materialId":"wingdrake-hide","quantity":60},{"materialId":"iron-ore","quantity":51},{"materialId":"brachydios-mat-3","quantity":15}]},{"zenny":62500,"cost":[{"materialId":"brachydios-mat-1","quantity":100},{"materialId":"dragonite-ore","quantity":22},{"materialId":"mat-fc0e720f","quantity":44},{"materialId":"brachydios-mat-2","quantity":2}]}],
+    },
   ],
+  equipment,
 };

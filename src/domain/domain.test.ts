@@ -107,14 +107,15 @@ describe('累積需求（逐級 Lv1–Lv5）', () => {
     expect(req.status).toBe('ok');
     const anjanathArmor = catalog.equipment.find((e) => e.family === '蠻顎龍' && e.kind === 'armor')!;
     expect(getRequirement(catalog, anjanathArmor, null, { grade: 10, level: 5 }).status).toBe('ok');
-    // 碎龍成本未齊不可計算
+    // 碎龍（mhn.quest 補充）G5 起可計算
     const brachy = catalog.equipment.find((e) => e.family === '碎龍')!;
-    expect(getRequirement(catalog, brachy, null, { grade: 10, level: 5 }).status).toBe('incomplete');
+    expect(brachy.minGrade).toBe(5);
+    expect(getRequirement(catalog, brachy, null, { grade: 10, level: 5 }).status).toBe('ok');
   });
 
-  it('全家族收錄：70 家族可計算、多模板與特殊系列抽查', () => {
+  it('全家族收錄：72 家族可計算、多模板與特殊系列抽查', () => {
     const families = new Set(catalog.equipment.filter((e) => e.templateId).map((e) => e.family));
-    expect(families.size).toBe(70);
+    expect(families.size).toBe(72);
     expect(catalog.equipment.length).toBeGreaterThan(1000);
     // 礦石武器多模板：大劍 G1 起、重弩槍 G2 起，皆可計算
     const oreGs = catalog.equipment.find((e) => e.family === '礦石武器' && e.slot === '大劍')!;
@@ -150,7 +151,7 @@ describe('累積需求（逐級 Lv1–Lv5）', () => {
     for (const id of ['barioth-weapon-12', 'barioth-armor-0', 'kushala-weapon-0', 'anjanath-armor-4', 'violet-mizutsune-hbg', 'brachydios-armor-0']) {
       expect(catalog.equipment.some((e) => e.id === id)).toBe(true);
     }
-    for (const id of ['barioth-claw', 'amber-tusk', 'iron-ore', 'weapon-refining-parts', 'wyvern-gem-shard', 'zenny']) {
+    for (const id of ['barioth-claw', 'amber-tusk', 'iron-ore', 'weapon-refining-parts', 'wyvern-gem-shard', 'zenny', 'violet-mizutsune-scale', 'violet-mizutsune-fur', 'violet-mizutsune-plate', 'brachydios-mat-0', 'brachydios-mat-6']) {
       expect(catalog.materials.some((m) => m.id === id)).toBe(true);
     }
     for (const id of ['barioth-weapon', 'barioth-armor', 'kushala-weapon', 'azurerathalos-armor']) {
@@ -158,10 +159,51 @@ describe('累積需求（逐級 Lv1–Lv5）', () => {
     }
   });
 
-  it('焰狐龍資料未齊不可計算、不給達標', () => {
-    const req = getRequirement(catalog, violetHbg, null, { grade: 10, level: 5 });
-    expect(req.status).toBe('incomplete');
-    expect(evaluateRequirement(req, {}).verdict).toBe('incomplete');
+  it('焰狐龍武防可計算：武器 G6.1→G10.5 加總吻合 mhn.quest 截圖樣本', () => {
+    expect(violetHbg.minGrade).toBe(6);
+    expect(catalog.equipment.filter((e) => e.family === '焰狐龍')).toHaveLength(19);
+    const req = getRequirement(catalog, violetHbg, { grade: 6, level: 1 }, { grade: 10, level: 5 });
+    expect(req.status).toBe('ok');
+    if (req.status !== 'ok') return;
+    const byName = Object.fromEntries(
+      req.items.map((i) => [catalog.materials.find((m) => m.id === i.materialId)!.name, i.quantity]),
+    );
+    expect(byName).toEqual({
+      '鐵礦石': 522, '燕雀石': 198, '輝龍石': 87, '大地結晶': 207, '火炎草': 207,
+      '尖爪': 634, '焰狐龍的鱗': 396, '焰狐龍的尾巴': 152, '焰狐龍的爪': 115,
+      '焰狐龍的優質白毛': 73, '焰狐龍的優質利爪': 43, '焰狐龍的逆鱗': 27,
+      '武器精鍊素材': 24, ZENNY: 417000,
+    });
+    // 生產 → G6 Lv1（mhn.quest forge 表）
+    const forge = getRequirement(catalog, violetHbg, null, { grade: 6, level: 1 });
+    if (forge.status !== 'ok') throw new Error('req');
+    expect(forge.items).toContainEqual({ materialId: 'violet-mizutsune-scale', quantity: 9 });
+    expect(forge.items).toContainEqual({ materialId: 'zenny', quantity: 3000 });
+    // 防具每部位 G6 起，白毛（a1）取代鱗（a2）
+    const armor = catalog.equipment.find((e) => e.family === '焰狐龍' && e.kind === 'armor')!;
+    const armorReq = getRequirement(catalog, armor, { grade: 6, level: 1 }, { grade: 10, level: 5 });
+    if (armorReq.status !== 'ok') throw new Error('req');
+    expect(armorReq.items).toContainEqual({ materialId: 'violet-mizutsune-fur', quantity: 269 });
+    expect(armorReq.items).toContainEqual({ materialId: 'violet-mizutsune-plate', quantity: 18 });
+    expect(armorReq.items).toContainEqual({ materialId: 'zenny', quantity: 417000 });
+  });
+
+  it('碎龍武防可計算：G5 起，生產與升滿總量抽查', () => {
+    expect(catalog.equipment.filter((e) => e.family === '碎龍')).toHaveLength(19);
+    const weapon = catalog.equipment.find((e) => e.family === '碎龍' && e.kind === 'weapon')!;
+    const forge = getRequirement(catalog, weapon, null, { grade: 5, level: 1 });
+    if (forge.status !== 'ok') throw new Error('req');
+    expect(forge.items).toContainEqual({ materialId: 'brachydios-mat-0', quantity: 4 }); // 黑曜甲
+    expect(forge.items).toContainEqual({ materialId: 'zenny', quantity: 1500 });
+    const req = getRequirement(catalog, weapon, { grade: 5, level: 1 }, { grade: 10, level: 5 });
+    if (req.status !== 'ok') throw new Error('req');
+    expect(req.items).toContainEqual({ materialId: 'brachydios-mat-2', quantity: 27 }); // 高品質頭殼
+    expect(req.items).toContainEqual({ materialId: 'zenny', quantity: 423500 });
+    const armor = catalog.equipment.find((e) => e.id === 'brachydios-armor-0')!;
+    const armorReq = getRequirement(catalog, armor, { grade: 5, level: 1 }, { grade: 10, level: 5 });
+    if (armorReq.status !== 'ok') throw new Error('req');
+    expect(armorReq.items).toContainEqual({ materialId: 'brachydios-mat-1', quantity: 291 }); // 甲殼
+    expect(armorReq.items).toContainEqual({ materialId: 'brachydios-mat-2', quantity: 18 });
   });
 });
 
@@ -363,14 +405,13 @@ describe('計畫清單彙總', () => {
     expect(rows.find((r) => r.materialId === 'iron-ore')?.shortage).toBe(34);
   });
 
-  it('資料未齊裝備不計入彙總並列入 skipped，不假裝包含', () => {
+  it('不存在的裝備不計入彙總並列入 skipped，不假裝包含', () => {
     const agg = aggregateRequirements(catalog, [
       item('barioth-weapon-12', 9, 10),
-      item('violet-mizutsune-hbg', null, 10),
       item('not-exist', null, 10),
     ]);
     expect(agg.items).toContainEqual({ materialId: 'barioth-claw', quantity: 120 });
-    expect(agg.skipped.map((s) => s.equipmentId)).toEqual(['violet-mizutsune-hbg', 'not-exist']);
+    expect(agg.skipped.map((s) => s.equipmentId)).toEqual(['not-exist']);
   });
 
   it('計畫增刪改：建立綁定魔物預設名、改名、移除項目、刪除', () => {
