@@ -107,6 +107,52 @@ describe('累積需求（逐級 Lv1–Lv5）', () => {
     expect(getRequirement(catalog, brachy, null, { grade: 10, level: 5 }).status).toBe('incomplete');
   });
 
+  it('全家族收錄：70 家族可計算、多模板與特殊系列抽查', () => {
+    const families = new Set(catalog.equipment.filter((e) => e.templateId).map((e) => e.family));
+    expect(families.size).toBe(70);
+    expect(catalog.equipment.length).toBeGreaterThan(1000);
+    // 礦石武器多模板：大劍 G1 起、重弩槍 G2 起，皆可計算
+    const oreGs = catalog.equipment.find((e) => e.family === '礦石武器' && e.slot === '大劍')!;
+    const oreHbg = catalog.equipment.find((e) => e.family === '礦石武器' && e.slot === '重弩槍')!;
+    expect(oreGs.minGrade).toBe(1);
+    expect(oreHbg.minGrade).toBe(2);
+    expect(oreGs.templateId).not.toBe(oreHbg.templateId);
+    expect(getRequirement(catalog, oreGs, null, { grade: 10, level: 5 }).status).toBe('ok');
+    expect(getRequirement(catalog, oreHbg, null, { grade: 10, level: 5 }).status).toBe('ok');
+    // 皮製系列只有防具、雷狼龍武器防具皆可計算
+    const leather = catalog.equipment.filter((e) => e.family === '皮製系列');
+    expect(leather).toHaveLength(5);
+    expect(leather.every((e) => e.kind === 'armor')).toBe(true);
+    const zinogre = catalog.equipment.find((e) => e.family === '雷狼龍' && e.slot === '重弩槍')!;
+    expect(getRequirement(catalog, zinogre, null, { grade: 10, level: 5 }).status).toBe('ok');
+    // 所有模板/素材參照可解析、ID 無重複
+    const templateIds = new Set(catalog.templates.map((t) => t.id));
+    const materialIds = new Set(catalog.materials.map((m) => m.id));
+    expect(templateIds.size).toBe(catalog.templates.length);
+    expect(materialIds.size).toBe(catalog.materials.length);
+    expect(new Set(catalog.equipment.map((e) => e.id)).size).toBe(catalog.equipment.length);
+    for (const e of catalog.equipment) {
+      if (e.templateId) expect(templateIds.has(e.templateId)).toBe(true);
+    }
+    for (const t of catalog.templates) {
+      for (const step of t.steps) {
+        for (const c of step.cost) expect(materialIds.has(c.materialId)).toBe(true);
+      }
+    }
+  });
+
+  it('既有 ID 不變：擴充收錄不使庫存失效', () => {
+    for (const id of ['barioth-weapon-12', 'barioth-armor-0', 'kushala-weapon-0', 'anjanath-armor-4', 'violet-mizutsune-hbg', 'brachydios-armor-0']) {
+      expect(catalog.equipment.some((e) => e.id === id)).toBe(true);
+    }
+    for (const id of ['barioth-claw', 'amber-tusk', 'iron-ore', 'weapon-refining-parts', 'wyvern-gem-shard', 'zenny']) {
+      expect(catalog.materials.some((m) => m.id === id)).toBe(true);
+    }
+    for (const id of ['barioth-weapon', 'barioth-armor', 'kushala-weapon', 'azurerathalos-armor']) {
+      expect(catalog.templates.some((t) => t.id === id)).toBe(true);
+    }
+  });
+
   it('焰狐龍資料未齊不可計算、不給達標', () => {
     const req = getRequirement(catalog, violetHbg, null, { grade: 10, level: 5 });
     expect(req.status).toBe('incomplete');

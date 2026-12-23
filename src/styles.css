@@ -220,8 +220,8 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
 .qty-feedback { flex-basis: 100%; font-size: 0.82rem; color: var(--ok); }
 
 /* 素材倉庫頁：控制區兩行、分組條一行看最後更新、兩欄小磚 */
-.inv-categories { margin: 6px 0 0; }
-.inv-categories .chip { min-height: 40px; }
+.inv-category-row { margin: 6px 0 0; }
+.inv-category-row select { flex: 1 1 0; min-width: 0; }
 .inv-filters { flex-wrap: nowrap; gap: 6px; margin: 6px 0 8px; }
 .inv-filters input[type="search"] { flex: 1.4 1 0; }
 .inv-filters select { flex: 1 1 0; }
@@ -232,6 +232,9 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
   flex: none; min-width: 44px; min-height: 40px; padding: 4px 8px; font-size: 0.85rem;
   border: 1px solid var(--border); border-radius: 9px; background: var(--surface);
   color: var(--ink); cursor: pointer; white-space: nowrap;
+}
+.inv-filters .inv-tool-btn.active {
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
 }
 .material-group {
   margin-bottom: 6px; background: var(--surface); border: 1px solid var(--border);

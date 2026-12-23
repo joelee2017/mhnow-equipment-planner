@@ -86,7 +86,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-9</p>
+        <p>App 版本 2026.12.23-10</p>
       </footer>
     </div>
   );
@@ -515,12 +515,17 @@ function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortMode>('default');
+  // 預設關：首次使用要能看到全部素材登記；登記多了再開，只看有庫存紀錄的組
+  const [registeredOnly, setRegisteredOnly] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [expandedTileId, setExpandedTileId] = useState<string | null>(null);
 
   const visible = useMemo(() => {
     const list = catalog.materials.filter(
-      (m) => (!category || m.category === category) && (!search || m.name.includes(search)),
+      (m) =>
+        (!category || m.category === category) &&
+        (!search || m.name.includes(search) || m.category.includes(search)) &&
+        (!registeredOnly || data.inventory[m.id] !== undefined),
     );
     const qty = (id: string) => data.inventory[id]?.quantity;
     const sorted = [...list];
@@ -544,37 +549,38 @@ function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 
         break;
     }
     return sorted;
-  }, [category, search, sort, data.inventory]);
+  }, [category, search, sort, registeredOnly, data.inventory]);
 
   const groups = categories
     .map((cat) => ({ cat, items: visible.filter((m) => m.category === cat) }))
     .filter((g) => g.items.length > 0);
 
-  const isExpanded = (cat: string) => search !== '' || category !== '' || (expanded[cat] ?? false);
+  const isExpanded = (cat: string) =>
+    search !== '' || category !== '' || registeredOnly || (expanded[cat] ?? false);
 
   return (
     <section aria-label="素材倉庫">
-      <div className="chip-row chip-scroll inv-categories" role="group" aria-label="素材分類">
-        <button type="button" className={!category ? 'chip active' : 'chip'} onClick={() => setCategory('')}>
-          全部
+      <div className="filters inv-filters inv-category-row">
+        <select aria-label="素材分類" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">全部分類（{categories.length} 組）</option>
+          {categories.map((cat) => (
+            <option key={cat} value={cat}>{cat}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className={registeredOnly ? 'inv-tool-btn active' : 'inv-tool-btn'}
+          aria-pressed={registeredOnly}
+          onClick={() => setRegisteredOnly(!registeredOnly)}
+        >
+          只看已登記
         </button>
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            className={category === cat ? 'chip active' : 'chip'}
-            aria-pressed={category === cat}
-            onClick={() => setCategory(category === cat ? '' : cat)}
-          >
-            {cat}
-          </button>
-        ))}
       </div>
 
       <div className="filters inv-filters">
         <input
           type="search"
-          placeholder="搜尋素材名稱"
+          placeholder="搜尋素材／魔物"
           aria-label="搜尋素材"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -618,7 +624,9 @@ function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 
         </button>
       </div>
 
-      {groups.length === 0 && <p className="empty">沒有符合的素材</p>}
+      {groups.length === 0 && (
+        <p className="empty">{registeredOnly && !search && !category ? '尚無已登記素材，關閉「只看已登記」開始登記' : '沒有符合的素材'}</p>
+      )}
       {groups.map(({ cat, items }) => {
         // 分組條統計以該組全部素材為準（不受搜尋篩選影響），一眼看出哪組資料舊了
         const stats = groupInventoryStats(

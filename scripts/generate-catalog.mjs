@@ -4,7 +4,9 @@
  *
  * 資料來源：https://guide.ludens.com.tw/mhnow/upgrade/ 頁面內嵌的 const DATA= JSON
  * （DATA.up.mats 素材名稱表、DATA.up.eq 家族逐級成本），2026-12-23 查證。
- * 第三方攻略資料無授權聲明，僅轉錄自用子集並註明來源；公開前需處理授權。
+ * 第三方攻略資料無授權聲明，僅轉錄供自用並註明來源；公開前需處理授權。
+ * 收錄來源全部家族（魔物＋礦石武器／龍骨武器／皮製系列／合金系列等特殊系列）；
+ * 焰狐龍、碎龍來源仍未收錄成本（2026-12-23 重新查證），維持資料未齊手寫條目。
  *
  * 用法：node scripts/generate-catalog.mjs [--from <本地 html 檔>]
  * 不帶參數時直接抓取來源頁面。產出為決定性內容（同輸入同輸出）。
@@ -16,18 +18,17 @@ import { dirname, join } from 'node:path';
 const SOURCE_URL = 'https://guide.ludens.com.tw/mhnow/upgrade/';
 const VERIFIED_AT = '2026-12-23';
 
-// 收錄家族（武器全部種類＋防具五部位）。slug 用於穩定 ID；
-// 冰牙龍沿用既有 barioth 前綴，確保既有裝備/模板 ID 不變。
-const FAMILIES = [
-  { name: '冰牙龍', slug: 'barioth' },
-  { name: '鋼龍', slug: 'kushala' },
-  { name: '雪鬼獸', slug: 'goss' },
-  { name: '水妖鳥', slug: 'coralpukei' },
-  { name: '蠻顎龍', slug: 'anjanath' },
-  { name: '炎尾龍', slug: 'quematrice' },
-  { name: '蒼火龍', slug: 'azurerathalos' },
-  // 碎龍：來源 DATA.up.eq 尚無此家族（2026-12-23 查證），成本未齊，見下方手寫條目。
-];
+// 既有家族 slug（用於穩定 ID），確保既有裝備/模板 ID 不變；
+// 其餘家族 slug 由家族名 hash 產生（不依賴來源順序）。
+const EXISTING_SLUGS = {
+  '冰牙龍': 'barioth',
+  '鋼龍': 'kushala',
+  '雪鬼獸': 'goss',
+  '水妖鳥': 'coralpukei',
+  '蠻顎龍': 'anjanath',
+  '炎尾龍': 'quematrice',
+  '蒼火龍': 'azurerathalos',
+};
 
 // 既有素材 ID（名稱 → ID），保持不變以免使用者庫存失效；稀有度保留既有查證值。
 const EXISTING_MATERIALS = {
@@ -55,17 +56,25 @@ const CATEGORY_OVERRIDES = {
   '鋼的龍鱗': '鋼龍',
 };
 
-const ARMOR_SLOTS = ['頭盔', '鎧甲', '腕甲', '腰甲', '護腿'];
+const ARMOR_SLOT_NAMES = { helm: '頭盔', mail: '鎧甲', gloves: '腕甲', belt: '腰甲', greaves: '護腿' };
 
-/** 名稱 → 穩定 ID：FNV-1a hash（不依賴來源索引順序） */
-function materialIdFor(name) {
-  if (EXISTING_MATERIALS[name]) return EXISTING_MATERIALS[name].id;
+function fnvHash(name) {
   let h = 0x811c9dc5;
   for (const ch of name) {
     h ^= ch.codePointAt(0);
     h = Math.imul(h, 0x01000193) >>> 0;
   }
-  return `mat-${h.toString(16).padStart(8, '0')}`;
+  return h.toString(16).padStart(8, '0');
+}
+
+/** 名稱 → 穩定 ID：FNV-1a hash（不依賴來源索引順序） */
+function materialIdFor(name) {
+  if (EXISTING_MATERIALS[name]) return EXISTING_MATERIALS[name].id;
+  return `mat-${fnvHash(name)}`;
+}
+
+function slugFor(familyName) {
+  return EXISTING_SLUGS[familyName] ?? `fam-${fnvHash(familyName)}`;
 }
 
 function extractData(html) {
@@ -104,63 +113,82 @@ async function loadHtml() {
 const html = await loadHtml();
 const data = extractData(html);
 const mats = data.up.mats;
-const eqByName = new Map(data.up.eq.map((e) => [e.n, e]));
+
+// 收錄來源全部家族（武器全部種類＋防具五部位，依來源順序）。
+// 同一家族武器可能有多個模板（不同起始階或不同武器種類成本不同）。
+const FAMILIES = data.up.eq.map((e) => ({ name: e.n, slug: slugFor(e.n), eq: e }));
+if (FAMILIES.some((f) => f.name === '焰狐龍' || f.name === '碎龍')) {
+  throw new Error('來源已收錄焰狐龍／碎龍，請移除下方手寫未齊條目後再產生');
+}
+{
+  const seenSlugs = new Map();
+  for (const f of FAMILIES) {
+    if (seenSlugs.has(f.slug)) throw new Error(`家族 slug 碰撞：${f.slug}（${seenSlugs.get(f.slug)} / ${f.name}）`);
+    seenSlugs.set(f.slug, f.name);
+  }
+}
 
 const usedMaterialNames = new Set();
+const materialFamilies = new Map(); // 素材名 → 使用它的家族集合（分類歸屬用）
 const templates = [];
 const equipment = [];
 
 for (const fam of FAMILIES) {
-  const eq = eqByName.get(fam.name);
-  if (!eq) throw new Error(`來源中找不到家族：${fam.name}`);
-  for (const [kind, list] of [['weapon', eq.w ?? []], ['armor', eq.a ?? []]]) {
-    if (list.length !== 1) throw new Error(`${fam.name} ${kind} 模板數量異常：${list.length}`);
-    const tpl = list[0];
-    const expectedSteps = (11 - tpl.g) * 5;
-    if (tpl.s.length !== expectedSteps) {
-      throw new Error(`${fam.name} ${kind} steps 長度 ${tpl.s.length} ≠ ${expectedSteps}`);
-    }
-    const steps = tpl.s.map((step) => {
-      const [zenny, ...rest] = step;
-      if (rest.length % 2 !== 0) throw new Error(`${fam.name} ${kind} step 格式異常`);
-      const cost = [];
-      for (let k = 0; k < rest.length; k += 2) {
-        const name = mats[rest[k]];
-        if (!name) throw new Error(`素材索引超出範圍：${rest[k]}`);
-        usedMaterialNames.add(name);
-        cost.push({ materialId: materialIdFor(name), quantity: rest[k + 1] });
+  for (const [kind, list] of [['weapon', fam.eq.w ?? []], ['armor', fam.eq.a ?? []]]) {
+    let equipmentIndex = 0; // 跨模板連續編號，單模板家族與既有 ID 一致
+    list.forEach((tpl, tplIndex) => {
+      const expectedSteps = (11 - tpl.g) * 5;
+      if (tpl.s.length !== expectedSteps) {
+        throw new Error(`${fam.name} ${kind} steps 長度 ${tpl.s.length} ≠ ${expectedSteps}`);
       }
-      return { zenny, cost };
-    });
-    templates.push({
-      id: `${fam.slug}-${kind}`,
-      family: fam.name,
-      kind,
-      minGrade: tpl.g,
-      steps,
-    });
-    const slots = kind === 'weapon' ? tpl.t : ARMOR_SLOTS;
-    slots.forEach((slot, i) => {
-      equipment.push({
-        id: `${fam.slug}-${kind}-${i}`,
-        name: `${fam.name}${slot}`,
-        family: fam.name,
-        kind,
-        slot,
-        templateId: `${fam.slug}-${kind}`,
-        minGrade: tpl.g,
-        maxGrade: 10,
+      const steps = tpl.s.map((step) => {
+        const [zenny, ...rest] = step;
+        if (rest.length % 2 !== 0) throw new Error(`${fam.name} ${kind} step 格式異常`);
+        const cost = [];
+        for (let k = 0; k < rest.length; k += 2) {
+          const name = mats[rest[k]];
+          if (!name) throw new Error(`素材索引超出範圍：${rest[k]}`);
+          usedMaterialNames.add(name);
+          if (!materialFamilies.has(name)) materialFamilies.set(name, new Set());
+          materialFamilies.get(name).add(fam.name);
+          cost.push({ materialId: materialIdFor(name), quantity: rest[k + 1] });
+        }
+        return { zenny, cost };
       });
+      // 單模板沿用既有 ID 形式（slug-kind），多模板加序號
+      const templateId = list.length === 1 ? `${fam.slug}-${kind}` : `${fam.slug}-${kind}-${tplIndex}`;
+      templates.push({ id: templateId, family: fam.name, kind, minGrade: tpl.g, steps });
+      const slots =
+        kind === 'weapon' ? tpl.t : tpl.p.map((code) => ARMOR_SLOT_NAMES[code] ?? code);
+      for (const slot of slots) {
+        equipment.push({
+          id: `${fam.slug}-${kind}-${equipmentIndex++}`,
+          name: `${fam.name}${slot}`,
+          family: fam.name,
+          kind,
+          slot,
+          templateId,
+          minGrade: tpl.g,
+          maxGrade: 10,
+        });
+      }
     });
   }
 }
 
-// 素材清單：依分類（家族順序 → 通用）再依名稱排序，輸出穩定
+// 素材清單：依分類（家族順序 → 通用）再依名稱排序，輸出穩定。
+// 分類歸屬：既有/覆寫優先；名稱以家族名開頭者歸該家族（最長前綴，避免火龍/蒼火龍混淆）；
+// 名稱不含家族名但只被單一家族使用歸該家族；多家族共用歸通用素材。
 const categoryOf = (name) => {
   if (EXISTING_MATERIALS[name]) return EXISTING_MATERIALS[name].category;
   if (CATEGORY_OVERRIDES[name]) return CATEGORY_OVERRIDES[name];
-  const fam = FAMILIES.find((f) => name.startsWith(f.name));
-  return fam ? fam.name : '通用素材';
+  const prefix = FAMILIES.filter((f) => name.startsWith(f.name)).sort(
+    (a, b) => b.name.length - a.name.length,
+  )[0];
+  if (prefix) return prefix.name;
+  const usedBy = materialFamilies.get(name);
+  if (usedBy && usedBy.size === 1) return [...usedBy][0];
+  return '通用素材';
 };
 const categoryOrder = [...FAMILIES.map((f) => f.name), '焰狐龍', '碎龍', '通用素材'];
 const materials = [...usedMaterialNames]
@@ -177,11 +205,13 @@ const materials = [...usedMaterialNames]
       a.name.localeCompare(b.name, 'zh-Hant'),
   );
 
-// ID 碰撞檢查
-const seen = new Map();
-for (const m of materials) {
-  if (seen.has(m.id)) throw new Error(`素材 ID 碰撞：${m.id}（${seen.get(m.id)} / ${m.name}）`);
-  seen.set(m.id, m.name);
+// ID 碰撞檢查（素材／裝備／模板）
+for (const [label, items] of [['素材', materials], ['裝備', equipment], ['模板', templates]]) {
+  const seen = new Map();
+  for (const item of items) {
+    if (seen.has(item.id)) throw new Error(`${label} ID 碰撞：${item.id}（${seen.get(item.id)} / ${item.name ?? item.family}）`);
+    seen.set(item.id, item.name ?? item.family);
+  }
 }
 
 const j = (v) => JSON.stringify(v);
@@ -228,10 +258,10 @@ const brachydiosMaterials: Material[] = [
 const equipment: Equipment[] = ${JSON.stringify(equipment, null, 2)};
 
 export const catalog: Catalog = {
-  version: '2026.12.23-self-use-2',
+  version: '2026.12.23-self-use-3',
   updatedAt: '${VERIFIED_AT}',
   sourceNote:
-    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（${VERIFIED_AT} 查證）；焰狐龍素材清單與稀有度來自官方魔物頁面，焰狐龍與碎龍成本數量尚未收錄。第三方資料無授權聲明，僅供自用。',
+    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（${VERIFIED_AT} 查證），收錄來源全部 ${FAMILIES.length} 家族；焰狐龍素材清單與稀有度來自官方魔物頁面，焰狐龍與碎龍成本數量來源尚未收錄。第三方資料無授權聲明，僅供自用。',
   materials: [
     ...materials.filter((m) => m.category !== '通用素材'),
     ...violetMaterials,
