@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * 自 mhn.quest 擷取焰狐龍（v-mizu）與碎龍（brac）武防逐級成本，
+ * 以及全部素材稀有度（dt() 的 rare 欄位，即該站 UI 的 RARE1–6），
  * 產出 scripts/mhn-quest-supplement.json，供 generate-catalog.mjs 合併。
  *
  * 背景：guide.ludens.com.tw 尚未收錄此兩家族成本（2026-12-23 查證），
@@ -234,11 +235,50 @@ if (Object.keys(totals).length !== Object.keys(EXPECTED).length) {
   throw new Error(`樣本驗證素材種類不符：${Object.keys(totals).join('、')}`);
 }
 
+// 全素材稀有度：dt() 回傳每種素材的 rare（該站 UI 的 RARE1–6），
+// 對全部家族×武器種類/防具部位跑生產→10.5 收集 name→rare，衝突即報錯。
+const rarities = {};
+for (const code of Object.keys(data.set)) {
+  const minGrade = data.set[code].unlock ?? 1;
+  const types = [...WEAPON_SLOTS.map(([c]) => c), ...ARMOR_SLOTS.map(([c]) => c)];
+  for (const type of types) {
+    let ht;
+    try {
+      ht = dt(code, type, [minGrade, 1, 1], [10, 5]);
+    } catch {
+      continue; // 該家族無此種類/部位
+    }
+    for (const m of Object.values(ht)) {
+      if (m.path === 'z' || typeof m.rare !== 'number') continue;
+      if (rarities[m.name] !== undefined && rarities[m.name] !== m.rare) {
+        throw new Error(`稀有度衝突：${m.name} ${rarities[m.name]} vs ${m.rare}（${code} ${type}）`);
+      }
+      rarities[m.name] = m.rare;
+    }
+  }
+}
+// ludens 與 mhn.quest 名稱寫法不同的素材：以 mhn.quest 素材表 slot 對照補稀有度
+// （slot 稀有度規則同 dt：a1/a2=R1、b=R2、c/c1/c2=R3、d=R4、e=R5、f/f1=R6）
+const RARITY_ALIASES = [
+  // [catalog 名稱, mhn.quest 家族代碼, slot]
+  ['浮眠龍的優質鱗', 'n-paol', 'd'], // mhn.quest 名「浮眠龍的優質鱗片」
+  ['毒狗龍的優質骨', 'g-wrog', 'd'], // mhn.quest 名「毒狗龍王的優質骨」
+  ['爵銀龍的甲殼', 'malz', 'c1'], // mhn.quest 名「爵銀龍的甲殻」（簡體殻）
+];
+for (const [name, code, slot] of RARITY_ALIASES) {
+  if (!itemNames[code]?.[slot]) throw new Error(`稀有度別名對照失效：${name} → ${code}/${slot}`);
+  rarities[name] = slot.startsWith('a') ? 1 : slot.charCodeAt(0) - 96;
+}
+
 const out = {
   source: `${BASE}/ 計算器 data chunk（${dataName}）逐級成本模板，${VERIFIED_AT} 查證`,
   verifiedAt: VERIFIED_AT,
   families,
+  rarities,
 };
 const outPath = join(dirname(fileURLToPath(import.meta.url)), 'mhn-quest-supplement.json');
 writeFileSync(outPath, `${JSON.stringify(out, null, 2)}\n`);
-console.log(`已產生 ${outPath}：${families.map((f) => `${f.name} G${f.minGrade} 起`).join('、')}，樣本驗證通過`);
+console.log(
+  `已產生 ${outPath}：${families.map((f) => `${f.name} G${f.minGrade} 起`).join('、')}` +
+    `，稀有度 ${Object.keys(rarities).length} 種，樣本驗證通過`,
+);

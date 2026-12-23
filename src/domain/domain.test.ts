@@ -155,6 +155,25 @@ describe('累積需求（逐級 Lv1–Lv5）', () => {
     }
   });
 
+  it('素材稀有度全覆蓋：除 ZENNY 外皆 R1–R6（mhn.quest 2026-12-23 查證）', () => {
+    const mats = catalog.materials.filter((m) => m.id !== 'zenny');
+    expect(mats.length).toBe(445);
+    for (const m of mats) {
+      expect(m.rarity, m.name).not.toBeNull();
+      expect(m.rarity!).toBeGreaterThanOrEqual(1);
+      expect(m.rarity!).toBeLessThanOrEqual(6);
+    }
+    const byName = new Map(mats.map((m) => [m.name, m.rarity]));
+    expect(byName.get('冰牙龍的爪')).toBe(1);
+    expect(byName.get('冰牙龍的尾巴')).toBe(2);
+    expect(byName.get('冰牙龍的棘')).toBe(3);
+    expect(byName.get('冰牙龍的優質利爪')).toBe(4);
+    expect(byName.get('琥珀色的牙')).toBe(5);
+    expect(byName.get('焰狐龍的逆鱗')).toBe(6);
+    expect(byName.get('龍玉碎片')).toBe(6);
+    expect(catalog.materials.find((m) => m.id === 'zenny')!.rarity).toBeNull();
+  });
+
   it('既有 ID 不變：擴充收錄不使庫存失效', () => {
     for (const id of ['barioth-weapon-12', 'barioth-armor-0', 'kushala-weapon-0', 'anjanath-armor-4', 'violet-mizutsune-hbg', 'brachydios-armor-0']) {
       expect(catalog.equipment.some((e) => e.id === id)).toBe(true);

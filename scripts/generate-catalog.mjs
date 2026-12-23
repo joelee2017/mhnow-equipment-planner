@@ -9,6 +9,8 @@
  * 焰狐龍、碎龍該來源尚未收錄成本（2026-12-23 查證），改自 mhn.quest 計算器
  * 擷取（scripts/extract-mhn-quest.mjs → scripts/mhn-quest-supplement.json，
  * 2026-12-23 查證，焰狐龍武器加總與截圖樣本吻合）後於此合併。
+ * 素材稀有度（R1–R6）同自 mhn.quest dt() 的 rare 欄位全量擷取
+ * （2026-12-23 查證，覆蓋全部成本素材；ZENNY 無稀有度）。
  *
  * 用法：node scripts/generate-catalog.mjs [--from <本地 html 檔>]
  * 不帶參數時直接抓取來源頁面。產出為決定性內容（同輸入同輸出）。
@@ -255,7 +257,8 @@ const materials = [...usedMaterialNames]
   .map((name) => ({
     id: materialIdFor(name),
     name,
-    rarity: EXISTING_MATERIALS[name]?.rarity ?? null,
+    // 稀有度以 mhn.quest 全量擷取為準，既有查證值為 fallback；都查不到才 null
+    rarity: supplement.rarities?.[name] ?? EXISTING_MATERIALS[name]?.rarity ?? null,
     category: categoryOf(name),
     sources: [categoryOf(name) === '通用素材' ? '採集／小型魔物' : categoryOf(name)],
   }))
@@ -286,7 +289,8 @@ const out = `import type { Catalog, Equipment, Material } from '../domain/types'
  * 來源：${SOURCE_URL} 內嵌 DATA JSON，${VERIFIED_AT} 查證；
  * 焰狐龍、碎龍該來源未收錄，成本轉錄自 mhn.quest 計算器
  * （scripts/extract-mhn-quest.mjs，${VERIFIED_AT} 查證）。
- * 稀有度查不到的素材以 null 表示（顯示「未知」），不編造。
+ * 素材稀有度（R1–R6）自 mhn.quest 計算器全量擷取（${VERIFIED_AT} 查證）；
+ * ZENNY 無稀有度以 null 表示。
  */
 
 const LUDENS = '${SOURCE_URL}（內嵌逐級資料，${VERIFIED_AT} 查證）';
@@ -297,10 +301,10 @@ const materials: Material[] = ${JSON.stringify(materials, null, 2)};
 const equipment: Equipment[] = ${JSON.stringify(equipment, null, 2)};
 
 export const catalog: Catalog = {
-  version: '2026.12.23-self-use-4',
+  version: '2026.12.23-self-use-5',
   updatedAt: '${VERIFIED_AT}',
   sourceNote:
-    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（${VERIFIED_AT} 查證），收錄來源全部 ${FAMILIES.length} 家族；焰狐龍與碎龍成本轉錄自 mhn.quest 計算器（${VERIFIED_AT} 查證）。第三方資料無授權聲明，僅供自用。',
+    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（${VERIFIED_AT} 查證），收錄來源全部 ${FAMILIES.length} 家族；焰狐龍與碎龍成本、全部素材稀有度轉錄自 mhn.quest 計算器（${VERIFIED_AT} 查證）。第三方資料無授權聲明，僅供自用。',
   materials: [
     ...materials,
     { id: 'zenny', name: 'ZENNY', rarity: null, category: '通用素材', sources: ['狩獵／任務'] },
@@ -328,5 +332,6 @@ const outPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data
 writeFileSync(outPath, out);
 console.log(
   `已產生 ${outPath}：${FAMILIES.length} 家族、${templates.length} 模板、` +
-    `${equipment.length} 件裝備、${materials.length} 種素材`,
+    `${equipment.length} 件裝備、${materials.length} 種素材、` +
+    `稀有度覆蓋 ${materials.filter((m) => m.rarity !== null).length}/${materials.length}`,
 );

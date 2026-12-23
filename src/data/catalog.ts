@@ -9,7 +9,8 @@ import type { Catalog, Equipment, Material } from '../domain/types';
  * 來源：https://guide.ludens.com.tw/mhnow/upgrade/ 內嵌 DATA JSON，2026-12-23 查證；
  * 焰狐龍、碎龍該來源未收錄，成本轉錄自 mhn.quest 計算器
  * （scripts/extract-mhn-quest.mjs，2026-12-23 查證）。
- * 稀有度查不到的素材以 null 表示（顯示「未知」），不編造。
+ * 素材稀有度（R1–R6）自 mhn.quest 計算器全量擷取（2026-12-23 查證）；
+ * ZENNY 無稀有度以 null 表示。
  */
 
 const LUDENS = 'https://guide.ludens.com.tw/mhnow/upgrade/（內嵌逐級資料，2026-12-23 查證）';
@@ -19,7 +20,7 @@ const materials: Material[] = [
   {
     "id": "mat-2c05cc18",
     "name": "狩獵笛特訓券",
-    "rarity": null,
+    "rarity": 2,
     "category": "龍骨武器",
     "sources": [
       "龍骨武器"
@@ -28,7 +29,7 @@ const materials: Material[] = [
   {
     "id": "mat-b0d88442",
     "name": "重弩槍特訓券",
-    "rarity": null,
+    "rarity": 2,
     "category": "龍骨武器",
     "sources": [
       "龍骨武器"
@@ -37,7 +38,7 @@ const materials: Material[] = [
   {
     "id": "mat-886bb234",
     "name": "斬擊斧特訓券",
-    "rarity": null,
+    "rarity": 2,
     "category": "龍骨武器",
     "sources": [
       "龍骨武器"
@@ -46,7 +47,7 @@ const materials: Material[] = [
   {
     "id": "mat-e0f3aa2e",
     "name": "新手武器券",
-    "rarity": null,
+    "rarity": 2,
     "category": "龍骨武器",
     "sources": [
       "龍骨武器"
@@ -55,7 +56,7 @@ const materials: Material[] = [
   {
     "id": "mat-0e7e795f",
     "name": "銃槍特訓券",
-    "rarity": null,
+    "rarity": 2,
     "category": "龍骨武器",
     "sources": [
       "龍骨武器"
@@ -64,7 +65,7 @@ const materials: Material[] = [
   {
     "id": "mat-7b790673",
     "name": "操蟲棍特訓券",
-    "rarity": null,
+    "rarity": 2,
     "category": "龍骨武器",
     "sources": [
       "龍骨武器"
@@ -73,7 +74,7 @@ const materials: Material[] = [
   {
     "id": "mat-db5a7cc7",
     "name": "大凶豺龍的爪",
-    "rarity": null,
+    "rarity": 2,
     "category": "大凶豺龍",
     "sources": [
       "大凶豺龍"
@@ -82,7 +83,7 @@ const materials: Material[] = [
   {
     "id": "mat-57618bfb",
     "name": "大凶豺龍的皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "大凶豺龍",
     "sources": [
       "大凶豺龍"
@@ -91,7 +92,7 @@ const materials: Material[] = [
   {
     "id": "mat-11ff1080",
     "name": "大凶豺龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "大凶豺龍",
     "sources": [
       "大凶豺龍"
@@ -100,7 +101,7 @@ const materials: Material[] = [
   {
     "id": "mat-e9a11fa5",
     "name": "大凶豺龍的鬃毛",
-    "rarity": null,
+    "rarity": 3,
     "category": "大凶豺龍",
     "sources": [
       "大凶豺龍"
@@ -109,7 +110,7 @@ const materials: Material[] = [
   {
     "id": "mat-5e88f200",
     "name": "大凶豺龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "大凶豺龍",
     "sources": [
       "大凶豺龍"
@@ -118,7 +119,7 @@ const materials: Material[] = [
   {
     "id": "mat-811ac196",
     "name": "牙龍玉",
-    "rarity": null,
+    "rarity": 5,
     "category": "大凶豺龍",
     "sources": [
       "大凶豺龍"
@@ -127,7 +128,7 @@ const materials: Material[] = [
   {
     "id": "mat-0d5ca664",
     "name": "搔鳥的皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "搔鳥",
     "sources": [
       "搔鳥"
@@ -136,7 +137,7 @@ const materials: Material[] = [
   {
     "id": "mat-3c8dbd61",
     "name": "搔鳥的喙",
-    "rarity": null,
+    "rarity": 2,
     "category": "搔鳥",
     "sources": [
       "搔鳥"
@@ -145,7 +146,7 @@ const materials: Material[] = [
   {
     "id": "mat-ade80dcb",
     "name": "搔鳥的飾羽",
-    "rarity": null,
+    "rarity": 3,
     "category": "搔鳥",
     "sources": [
       "搔鳥"
@@ -154,7 +155,7 @@ const materials: Material[] = [
   {
     "id": "mat-b1157a08",
     "name": "搔鳥的優質皮",
-    "rarity": null,
+    "rarity": 5,
     "category": "搔鳥",
     "sources": [
       "搔鳥"
@@ -163,7 +164,7 @@ const materials: Material[] = [
   {
     "id": "mat-fb7e6bf3",
     "name": "搔鳥的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "搔鳥",
     "sources": [
       "搔鳥"
@@ -172,7 +173,7 @@ const materials: Material[] = [
   {
     "id": "mat-f6e3e42f",
     "name": "搔鳥的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "搔鳥",
     "sources": [
       "搔鳥"
@@ -181,7 +182,7 @@ const materials: Material[] = [
   {
     "id": "mat-9f33454e",
     "name": "毒妖鳥的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "毒妖鳥",
     "sources": [
       "毒妖鳥"
@@ -190,7 +191,7 @@ const materials: Material[] = [
   {
     "id": "mat-dc384b64",
     "name": "毒妖鳥的羽毛",
-    "rarity": null,
+    "rarity": 4,
     "category": "毒妖鳥",
     "sources": [
       "毒妖鳥"
@@ -199,7 +200,7 @@ const materials: Material[] = [
   {
     "id": "mat-af05d2ba",
     "name": "毒妖鳥的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "毒妖鳥",
     "sources": [
       "毒妖鳥"
@@ -208,7 +209,7 @@ const materials: Material[] = [
   {
     "id": "mat-bd06f5f0",
     "name": "毒妖鳥的喉袋",
-    "rarity": null,
+    "rarity": 3,
     "category": "毒妖鳥",
     "sources": [
       "毒妖鳥"
@@ -217,7 +218,7 @@ const materials: Material[] = [
   {
     "id": "mat-f8f6cea1",
     "name": "毒妖鳥的優質鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "毒妖鳥",
     "sources": [
       "毒妖鳥"
@@ -226,7 +227,7 @@ const materials: Material[] = [
   {
     "id": "mat-8a060ac5",
     "name": "毒妖鳥的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "毒妖鳥",
     "sources": [
       "毒妖鳥"
@@ -235,7 +236,7 @@ const materials: Material[] = [
   {
     "id": "mat-d6ca0558",
     "name": "水妖鳥的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "水妖鳥",
     "sources": [
       "水妖鳥"
@@ -244,7 +245,7 @@ const materials: Material[] = [
   {
     "id": "mat-8d8ed4d6",
     "name": "水妖鳥的羽毛",
-    "rarity": null,
+    "rarity": 4,
     "category": "水妖鳥",
     "sources": [
       "水妖鳥"
@@ -253,7 +254,7 @@ const materials: Material[] = [
   {
     "id": "mat-569e7dec",
     "name": "水妖鳥的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "水妖鳥",
     "sources": [
       "水妖鳥"
@@ -262,7 +263,7 @@ const materials: Material[] = [
   {
     "id": "mat-de0a688a",
     "name": "水妖鳥的喉袋",
-    "rarity": null,
+    "rarity": 3,
     "category": "水妖鳥",
     "sources": [
       "水妖鳥"
@@ -271,7 +272,7 @@ const materials: Material[] = [
   {
     "id": "mat-76c04b7f",
     "name": "水妖鳥的優質鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "水妖鳥",
     "sources": [
       "水妖鳥"
@@ -280,7 +281,7 @@ const materials: Material[] = [
   {
     "id": "mat-4b0ab09b",
     "name": "水妖鳥的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "水妖鳥",
     "sources": [
       "水妖鳥"
@@ -289,7 +290,7 @@ const materials: Material[] = [
   {
     "id": "mat-94129d35",
     "name": "土砂龍的爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "土砂龍",
     "sources": [
       "土砂龍"
@@ -298,7 +299,7 @@ const materials: Material[] = [
   {
     "id": "mat-a4ed8bf3",
     "name": "土砂龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "土砂龍",
     "sources": [
       "土砂龍"
@@ -307,7 +308,7 @@ const materials: Material[] = [
   {
     "id": "mat-52742b37",
     "name": "土砂龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "土砂龍",
     "sources": [
       "土砂龍"
@@ -316,7 +317,7 @@ const materials: Material[] = [
   {
     "id": "mat-ab7bf083",
     "name": "土砂龍的背甲",
-    "rarity": null,
+    "rarity": 4,
     "category": "土砂龍",
     "sources": [
       "土砂龍"
@@ -325,7 +326,7 @@ const materials: Material[] = [
   {
     "id": "mat-9d463964",
     "name": "土砂龍的頭殼",
-    "rarity": null,
+    "rarity": 3,
     "category": "土砂龍",
     "sources": [
       "土砂龍"
@@ -334,7 +335,7 @@ const materials: Material[] = [
   {
     "id": "mat-214a6a43",
     "name": "土砂龍的優質甲殼",
-    "rarity": null,
+    "rarity": 5,
     "category": "土砂龍",
     "sources": [
       "土砂龍"
@@ -343,7 +344,7 @@ const materials: Material[] = [
   {
     "id": "mat-7f4d452e",
     "name": "大凶顎龍的牙",
-    "rarity": null,
+    "rarity": 1,
     "category": "大凶顎龍",
     "sources": [
       "大凶顎龍"
@@ -352,7 +353,7 @@ const materials: Material[] = [
   {
     "id": "mat-734d3d09",
     "name": "大凶顎龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "大凶顎龍",
     "sources": [
       "大凶顎龍"
@@ -361,7 +362,7 @@ const materials: Material[] = [
   {
     "id": "mat-951b1640",
     "name": "大凶顎龍的頭巾殼",
-    "rarity": null,
+    "rarity": 3,
     "category": "大凶顎龍",
     "sources": [
       "大凶顎龍"
@@ -370,7 +371,7 @@ const materials: Material[] = [
   {
     "id": "mat-1744d3de",
     "name": "大凶顎龍的優質牙",
-    "rarity": null,
+    "rarity": 5,
     "category": "大凶顎龍",
     "sources": [
       "大凶顎龍"
@@ -379,7 +380,7 @@ const materials: Material[] = [
   {
     "id": "mat-122aa06c",
     "name": "大凶顎龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "大凶顎龍",
     "sources": [
       "大凶顎龍"
@@ -388,7 +389,7 @@ const materials: Material[] = [
   {
     "id": "mat-7aa469bc",
     "name": "大凶顎龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "大凶顎龍",
     "sources": [
       "大凶顎龍"
@@ -397,7 +398,7 @@ const materials: Material[] = [
   {
     "id": "mat-4735be43",
     "name": "飛雷龍的毛皮",
-    "rarity": null,
+    "rarity": 2,
     "category": "飛雷龍",
     "sources": [
       "飛雷龍"
@@ -406,7 +407,7 @@ const materials: Material[] = [
   {
     "id": "mat-e2c466bc",
     "name": "飛雷龍的爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "飛雷龍",
     "sources": [
       "飛雷龍"
@@ -415,7 +416,7 @@ const materials: Material[] = [
   {
     "id": "mat-a3078304",
     "name": "飛雷龍的皮膜",
-    "rarity": null,
+    "rarity": 3,
     "category": "飛雷龍",
     "sources": [
       "飛雷龍"
@@ -424,7 +425,7 @@ const materials: Material[] = [
   {
     "id": "mat-a6072a79",
     "name": "飛雷龍的電極針",
-    "rarity": null,
+    "rarity": 5,
     "category": "飛雷龍",
     "sources": [
       "飛雷龍"
@@ -433,7 +434,7 @@ const materials: Material[] = [
   {
     "id": "mat-949d056f",
     "name": "飛雷龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "飛雷龍",
     "sources": [
       "飛雷龍"
@@ -442,7 +443,7 @@ const materials: Material[] = [
   {
     "id": "mat-b8cfc10b",
     "name": "飛雷龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "飛雷龍",
     "sources": [
       "飛雷龍"
@@ -451,7 +452,7 @@ const materials: Material[] = [
   {
     "id": "mat-6d1edd21",
     "name": "痺毒龍的毛皮",
-    "rarity": null,
+    "rarity": 2,
     "category": "痺毒龍",
     "sources": [
       "痺毒龍"
@@ -460,7 +461,7 @@ const materials: Material[] = [
   {
     "id": "mat-e87abcf2",
     "name": "痺毒龍的爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "痺毒龍",
     "sources": [
       "痺毒龍"
@@ -469,7 +470,7 @@ const materials: Material[] = [
   {
     "id": "mat-db3c84ce",
     "name": "痺毒龍的皮膜",
-    "rarity": null,
+    "rarity": 3,
     "category": "痺毒龍",
     "sources": [
       "痺毒龍"
@@ -478,7 +479,7 @@ const materials: Material[] = [
   {
     "id": "mat-fd8d5285",
     "name": "痺毒龍的毒針",
-    "rarity": null,
+    "rarity": 5,
     "category": "痺毒龍",
     "sources": [
       "痺毒龍"
@@ -487,7 +488,7 @@ const materials: Material[] = [
   {
     "id": "mat-5b8164c6",
     "name": "痺毒龍的高品質毒針",
-    "rarity": null,
+    "rarity": 6,
     "category": "痺毒龍",
     "sources": [
       "痺毒龍"
@@ -496,7 +497,7 @@ const materials: Material[] = [
   {
     "id": "mat-b245824d",
     "name": "痺毒龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "痺毒龍",
     "sources": [
       "痺毒龍"
@@ -505,7 +506,7 @@ const materials: Material[] = [
   {
     "id": "mat-5cce4b21",
     "name": "痺毒龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "痺毒龍",
     "sources": [
       "痺毒龍"
@@ -514,7 +515,7 @@ const materials: Material[] = [
   {
     "id": "mat-64e7e78d",
     "name": "浮空龍的毛皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "浮空龍",
     "sources": [
       "浮空龍"
@@ -523,7 +524,7 @@ const materials: Material[] = [
   {
     "id": "mat-443db181",
     "name": "浮空龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "浮空龍",
     "sources": [
       "浮空龍"
@@ -532,7 +533,7 @@ const materials: Material[] = [
   {
     "id": "mat-0dd400a8",
     "name": "浮空龍的翼膜",
-    "rarity": null,
+    "rarity": 2,
     "category": "浮空龍",
     "sources": [
       "浮空龍"
@@ -541,7 +542,7 @@ const materials: Material[] = [
   {
     "id": "mat-78b81825",
     "name": "浮空龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "浮空龍",
     "sources": [
       "浮空龍"
@@ -550,7 +551,7 @@ const materials: Material[] = [
   {
     "id": "mat-9ec5f961",
     "name": "膠質甲殼",
-    "rarity": null,
+    "rarity": 3,
     "category": "浮空龍",
     "sources": [
       "浮空龍"
@@ -559,7 +560,7 @@ const materials: Material[] = [
   {
     "id": "mat-7defb0a1",
     "name": "膠質優質甲殼",
-    "rarity": null,
+    "rarity": 5,
     "category": "浮空龍",
     "sources": [
       "浮空龍"
@@ -568,7 +569,7 @@ const materials: Material[] = [
   {
     "id": "mat-24de5b3d",
     "name": "浮眠龍之翼",
-    "rarity": null,
+    "rarity": 3,
     "category": "浮眠龍",
     "sources": [
       "浮眠龍"
@@ -577,7 +578,7 @@ const materials: Material[] = [
   {
     "id": "mat-f6b8e197",
     "name": "浮眠龍的毛皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "浮眠龍",
     "sources": [
       "浮眠龍"
@@ -586,7 +587,7 @@ const materials: Material[] = [
   {
     "id": "mat-1837bcc3",
     "name": "浮眠龍的優質毛皮",
-    "rarity": null,
+    "rarity": 5,
     "category": "浮眠龍",
     "sources": [
       "浮眠龍"
@@ -595,7 +596,7 @@ const materials: Material[] = [
   {
     "id": "mat-625be88b",
     "name": "浮眠龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "浮眠龍",
     "sources": [
       "浮眠龍"
@@ -604,7 +605,7 @@ const materials: Material[] = [
   {
     "id": "mat-84243eba",
     "name": "浮眠龍的翼膜",
-    "rarity": null,
+    "rarity": 2,
     "category": "浮眠龍",
     "sources": [
       "浮眠龍"
@@ -613,7 +614,7 @@ const materials: Material[] = [
   {
     "id": "mat-c3925227",
     "name": "浮眠龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "浮眠龍",
     "sources": [
       "浮眠龍"
@@ -622,7 +623,7 @@ const materials: Material[] = [
   {
     "id": "mat-8aaad4ba",
     "name": "泥魚龍的牙",
-    "rarity": null,
+    "rarity": 2,
     "category": "泥魚龍",
     "sources": [
       "泥魚龍"
@@ -631,7 +632,7 @@ const materials: Material[] = [
   {
     "id": "mat-510890e9",
     "name": "泥魚龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "泥魚龍",
     "sources": [
       "泥魚龍"
@@ -640,7 +641,7 @@ const materials: Material[] = [
   {
     "id": "mat-05a6ab69",
     "name": "泥魚龍的優質甲殼",
-    "rarity": null,
+    "rarity": 5,
     "category": "泥魚龍",
     "sources": [
       "泥魚龍"
@@ -649,7 +650,7 @@ const materials: Material[] = [
   {
     "id": "mat-7ed8cd30",
     "name": "泥魚龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "泥魚龍",
     "sources": [
       "泥魚龍"
@@ -658,7 +659,7 @@ const materials: Material[] = [
   {
     "id": "mat-d7b09e5e",
     "name": "泥魚龍的鰭",
-    "rarity": null,
+    "rarity": 3,
     "category": "泥魚龍",
     "sources": [
       "泥魚龍"
@@ -667,7 +668,7 @@ const materials: Material[] = [
   {
     "id": "mat-7db010b0",
     "name": "泥魚龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "泥魚龍",
     "sources": [
       "泥魚龍"
@@ -676,7 +677,7 @@ const materials: Material[] = [
   {
     "id": "mat-885cb534",
     "name": "蠻顎龍的牙",
-    "rarity": null,
+    "rarity": 1,
     "category": "蠻顎龍",
     "sources": [
       "蠻顎龍"
@@ -685,7 +686,7 @@ const materials: Material[] = [
   {
     "id": "mat-bfd5252f",
     "name": "蠻顎龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "蠻顎龍",
     "sources": [
       "蠻顎龍"
@@ -694,7 +695,7 @@ const materials: Material[] = [
   {
     "id": "mat-8735a7ca",
     "name": "蠻顎龍的逆鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "蠻顎龍",
     "sources": [
       "蠻顎龍"
@@ -703,7 +704,7 @@ const materials: Material[] = [
   {
     "id": "mat-fd7f33d6",
     "name": "蠻顎龍的鼻骨",
-    "rarity": null,
+    "rarity": 3,
     "category": "蠻顎龍",
     "sources": [
       "蠻顎龍"
@@ -712,7 +713,7 @@ const materials: Material[] = [
   {
     "id": "mat-3c77b226",
     "name": "蠻顎龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "蠻顎龍",
     "sources": [
       "蠻顎龍"
@@ -721,7 +722,7 @@ const materials: Material[] = [
   {
     "id": "mat-7e2d6b76",
     "name": "蠻顎龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "蠻顎龍",
     "sources": [
       "蠻顎龍"
@@ -730,7 +731,7 @@ const materials: Material[] = [
   {
     "id": "mat-902a5560",
     "name": "雷顎龍的毛皮",
-    "rarity": null,
+    "rarity": 5,
     "category": "雷顎龍",
     "sources": [
       "雷顎龍"
@@ -739,7 +740,7 @@ const materials: Material[] = [
   {
     "id": "mat-ecdca5e8",
     "name": "雷顎龍的牙",
-    "rarity": null,
+    "rarity": 1,
     "category": "雷顎龍",
     "sources": [
       "雷顎龍"
@@ -748,7 +749,7 @@ const materials: Material[] = [
   {
     "id": "mat-64e137bb",
     "name": "雷顎龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "雷顎龍",
     "sources": [
       "雷顎龍"
@@ -757,7 +758,7 @@ const materials: Material[] = [
   {
     "id": "mat-b319c2b6",
     "name": "雷顎龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "雷顎龍",
     "sources": [
       "雷顎龍"
@@ -766,7 +767,7 @@ const materials: Material[] = [
   {
     "id": "mat-71b9b632",
     "name": "雷顎龍的鼻骨",
-    "rarity": null,
+    "rarity": 3,
     "category": "雷顎龍",
     "sources": [
       "雷顎龍"
@@ -775,7 +776,7 @@ const materials: Material[] = [
   {
     "id": "mat-d50f0802",
     "name": "雷顎龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "雷顎龍",
     "sources": [
       "雷顎龍"
@@ -784,7 +785,7 @@ const materials: Material[] = [
   {
     "id": "mat-ec4d00c2",
     "name": "雷顎龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "雷顎龍",
     "sources": [
       "雷顎龍"
@@ -793,7 +794,7 @@ const materials: Material[] = [
   {
     "id": "mat-36e32227",
     "name": "雌火龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "雌火龍",
     "sources": [
       "雌火龍"
@@ -802,7 +803,7 @@ const materials: Material[] = [
   {
     "id": "mat-60bbec3e",
     "name": "雌火龍的逆鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "雌火龍",
     "sources": [
       "雌火龍"
@@ -811,7 +812,7 @@ const materials: Material[] = [
   {
     "id": "mat-895faac3",
     "name": "雌火龍的棘",
-    "rarity": null,
+    "rarity": 3,
     "category": "雌火龍",
     "sources": [
       "雌火龍"
@@ -820,7 +821,7 @@ const materials: Material[] = [
   {
     "id": "mat-be499bba",
     "name": "雌火龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "雌火龍",
     "sources": [
       "雌火龍"
@@ -829,7 +830,7 @@ const materials: Material[] = [
   {
     "id": "mat-c9de3989",
     "name": "雌火龍的翼膜",
-    "rarity": null,
+    "rarity": 2,
     "category": "雌火龍",
     "sources": [
       "雌火龍"
@@ -838,7 +839,7 @@ const materials: Material[] = [
   {
     "id": "mat-174984ba",
     "name": "雌火龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "雌火龍",
     "sources": [
       "雌火龍"
@@ -847,7 +848,7 @@ const materials: Material[] = [
   {
     "id": "mat-4381c9dc",
     "name": "櫻火龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "櫻火龍",
     "sources": [
       "櫻火龍"
@@ -856,7 +857,7 @@ const materials: Material[] = [
   {
     "id": "mat-979e62a9",
     "name": "櫻火龍的逆鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "櫻火龍",
     "sources": [
       "櫻火龍"
@@ -865,7 +866,7 @@ const materials: Material[] = [
   {
     "id": "mat-416ed236",
     "name": "櫻火龍的棘",
-    "rarity": null,
+    "rarity": 3,
     "category": "櫻火龍",
     "sources": [
       "櫻火龍"
@@ -874,7 +875,7 @@ const materials: Material[] = [
   {
     "id": "mat-826cb9eb",
     "name": "櫻火龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "櫻火龍",
     "sources": [
       "櫻火龍"
@@ -883,7 +884,7 @@ const materials: Material[] = [
   {
     "id": "mat-765acd1a",
     "name": "櫻火龍的翼膜",
-    "rarity": null,
+    "rarity": 2,
     "category": "櫻火龍",
     "sources": [
       "櫻火龍"
@@ -892,7 +893,7 @@ const materials: Material[] = [
   {
     "id": "mat-cc1c3e07",
     "name": "櫻火龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "櫻火龍",
     "sources": [
       "櫻火龍"
@@ -901,7 +902,7 @@ const materials: Material[] = [
   {
     "id": "mat-e3d0c75a",
     "name": "金火龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "金火龍",
     "sources": [
       "金火龍"
@@ -910,7 +911,7 @@ const materials: Material[] = [
   {
     "id": "mat-1b638fa3",
     "name": "金火龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "金火龍",
     "sources": [
       "金火龍"
@@ -919,7 +920,7 @@ const materials: Material[] = [
   {
     "id": "mat-a739e594",
     "name": "金火龍的棘",
-    "rarity": null,
+    "rarity": 3,
     "category": "金火龍",
     "sources": [
       "金火龍"
@@ -928,7 +929,7 @@ const materials: Material[] = [
   {
     "id": "mat-0f5758b8",
     "name": "金火龍的優質翼膜",
-    "rarity": null,
+    "rarity": 5,
     "category": "金火龍",
     "sources": [
       "金火龍"
@@ -937,7 +938,7 @@ const materials: Material[] = [
   {
     "id": "mat-fffc8635",
     "name": "金火龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "金火龍",
     "sources": [
       "金火龍"
@@ -946,7 +947,7 @@ const materials: Material[] = [
   {
     "id": "mat-715376dc",
     "name": "金火龍的翼膜",
-    "rarity": null,
+    "rarity": 2,
     "category": "金火龍",
     "sources": [
       "金火龍"
@@ -955,7 +956,7 @@ const materials: Material[] = [
   {
     "id": "mat-1ebd49e9",
     "name": "金火龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "金火龍",
     "sources": [
       "金火龍"
@@ -964,7 +965,7 @@ const materials: Material[] = [
   {
     "id": "mat-5e389344",
     "name": "風漂龍的爪",
-    "rarity": null,
+    "rarity": 2,
     "category": "風漂龍",
     "sources": [
       "風漂龍"
@@ -973,7 +974,7 @@ const materials: Material[] = [
   {
     "id": "mat-da3fa278",
     "name": "風漂龍的皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "風漂龍",
     "sources": [
       "風漂龍"
@@ -982,7 +983,7 @@ const materials: Material[] = [
   {
     "id": "mat-ee0c84f5",
     "name": "風漂龍的逆鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "風漂龍",
     "sources": [
       "風漂龍"
@@ -991,7 +992,7 @@ const materials: Material[] = [
   {
     "id": "mat-8e139487",
     "name": "風漂龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "風漂龍",
     "sources": [
       "風漂龍"
@@ -1000,7 +1001,7 @@ const materials: Material[] = [
   {
     "id": "mat-aa696956",
     "name": "風漂龍的翼膜",
-    "rarity": null,
+    "rarity": 3,
     "category": "風漂龍",
     "sources": [
       "風漂龍"
@@ -1009,7 +1010,7 @@ const materials: Material[] = [
   {
     "id": "mat-842b3b83",
     "name": "風漂龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "風漂龍",
     "sources": [
       "風漂龍"
@@ -1018,7 +1019,7 @@ const materials: Material[] = [
   {
     "id": "mat-1eadfaa7",
     "name": "角龍的牙",
-    "rarity": null,
+    "rarity": 1,
     "category": "角龍",
     "sources": [
       "角龍"
@@ -1027,7 +1028,7 @@ const materials: Material[] = [
   {
     "id": "mat-d50a245a",
     "name": "角龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "角龍",
     "sources": [
       "角龍"
@@ -1036,7 +1037,7 @@ const materials: Material[] = [
   {
     "id": "mat-1bea8074",
     "name": "角龍的尾甲",
-    "rarity": null,
+    "rarity": 2,
     "category": "角龍",
     "sources": [
       "角龍"
@@ -1045,7 +1046,7 @@ const materials: Material[] = [
   {
     "id": "mat-e5e58a1e",
     "name": "角龍的背甲",
-    "rarity": null,
+    "rarity": 3,
     "category": "角龍",
     "sources": [
       "角龍"
@@ -1054,7 +1055,7 @@ const materials: Material[] = [
   {
     "id": "mat-9a041ef5",
     "name": "角龍的骨髓",
-    "rarity": null,
+    "rarity": 5,
     "category": "角龍",
     "sources": [
       "角龍"
@@ -1063,7 +1064,7 @@ const materials: Material[] = [
   {
     "id": "mat-77e975fe",
     "name": "角龍的優質甲殼",
-    "rarity": null,
+    "rarity": 4,
     "category": "角龍",
     "sources": [
       "角龍"
@@ -1072,7 +1073,7 @@ const materials: Material[] = [
   {
     "id": "mat-53efac1e",
     "name": "黑角龍的牙",
-    "rarity": null,
+    "rarity": 1,
     "category": "黑角龍",
     "sources": [
       "黑角龍"
@@ -1081,7 +1082,7 @@ const materials: Material[] = [
   {
     "id": "mat-3998e63d",
     "name": "黑角龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "黑角龍",
     "sources": [
       "黑角龍"
@@ -1090,7 +1091,7 @@ const materials: Material[] = [
   {
     "id": "mat-cdf7ebdf",
     "name": "黑角龍的尾甲",
-    "rarity": null,
+    "rarity": 2,
     "category": "黑角龍",
     "sources": [
       "黑角龍"
@@ -1099,7 +1100,7 @@ const materials: Material[] = [
   {
     "id": "mat-01a8a94d",
     "name": "黑角龍的背甲",
-    "rarity": null,
+    "rarity": 3,
     "category": "黑角龍",
     "sources": [
       "黑角龍"
@@ -1108,7 +1109,7 @@ const materials: Material[] = [
   {
     "id": "mat-5282cc56",
     "name": "黑角龍的骨髓",
-    "rarity": null,
+    "rarity": 5,
     "category": "黑角龍",
     "sources": [
       "黑角龍"
@@ -1117,7 +1118,7 @@ const materials: Material[] = [
   {
     "id": "mat-b983aa2d",
     "name": "黑角龍的優質甲殼",
-    "rarity": null,
+    "rarity": 4,
     "category": "黑角龍",
     "sources": [
       "黑角龍"
@@ -1126,7 +1127,7 @@ const materials: Material[] = [
   {
     "id": "mat-6958b2f9",
     "name": "火龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "火龍",
     "sources": [
       "火龍"
@@ -1135,7 +1136,7 @@ const materials: Material[] = [
   {
     "id": "mat-5ba0a8e8",
     "name": "火龍的逆鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "火龍",
     "sources": [
       "火龍"
@@ -1144,7 +1145,7 @@ const materials: Material[] = [
   {
     "id": "mat-9fe0c056",
     "name": "火龍的骨髓",
-    "rarity": null,
+    "rarity": 3,
     "category": "火龍",
     "sources": [
       "火龍"
@@ -1153,7 +1154,7 @@ const materials: Material[] = [
   {
     "id": "mat-32e4b9dc",
     "name": "火龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "火龍",
     "sources": [
       "火龍"
@@ -1162,7 +1163,7 @@ const materials: Material[] = [
   {
     "id": "mat-1afb9a95",
     "name": "火龍的翼爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "火龍",
     "sources": [
       "火龍"
@@ -1171,7 +1172,7 @@ const materials: Material[] = [
   {
     "id": "mat-cb95dcac",
     "name": "火龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "火龍",
     "sources": [
       "火龍"
@@ -1180,7 +1181,7 @@ const materials: Material[] = [
   {
     "id": "mat-e55298e3",
     "name": "蒼火龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "蒼火龍",
     "sources": [
       "蒼火龍"
@@ -1189,7 +1190,7 @@ const materials: Material[] = [
   {
     "id": "mat-7cecf18e",
     "name": "蒼火龍的逆鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "蒼火龍",
     "sources": [
       "蒼火龍"
@@ -1198,7 +1199,7 @@ const materials: Material[] = [
   {
     "id": "mat-96d42730",
     "name": "蒼火龍的骨髓",
-    "rarity": null,
+    "rarity": 3,
     "category": "蒼火龍",
     "sources": [
       "蒼火龍"
@@ -1207,7 +1208,7 @@ const materials: Material[] = [
   {
     "id": "mat-d58c892a",
     "name": "蒼火龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "蒼火龍",
     "sources": [
       "蒼火龍"
@@ -1216,7 +1217,7 @@ const materials: Material[] = [
   {
     "id": "mat-f991d5ef",
     "name": "蒼火龍的翼爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "蒼火龍",
     "sources": [
       "蒼火龍"
@@ -1225,7 +1226,7 @@ const materials: Material[] = [
   {
     "id": "mat-5b2162aa",
     "name": "蒼火龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "蒼火龍",
     "sources": [
       "蒼火龍"
@@ -1234,7 +1235,7 @@ const materials: Material[] = [
   {
     "id": "mat-df9f76cf",
     "name": "銀火龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "銀火龍",
     "sources": [
       "銀火龍"
@@ -1243,7 +1244,7 @@ const materials: Material[] = [
   {
     "id": "mat-39218a6a",
     "name": "銀火龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "銀火龍",
     "sources": [
       "銀火龍"
@@ -1252,7 +1253,7 @@ const materials: Material[] = [
   {
     "id": "mat-5437ba8c",
     "name": "銀火龍的骨髓",
-    "rarity": null,
+    "rarity": 3,
     "category": "銀火龍",
     "sources": [
       "銀火龍"
@@ -1261,7 +1262,7 @@ const materials: Material[] = [
   {
     "id": "mat-38293493",
     "name": "銀火龍的優質翼爪",
-    "rarity": null,
+    "rarity": 5,
     "category": "銀火龍",
     "sources": [
       "銀火龍"
@@ -1270,7 +1271,7 @@ const materials: Material[] = [
   {
     "id": "mat-04476b06",
     "name": "銀火龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "銀火龍",
     "sources": [
       "銀火龍"
@@ -1279,7 +1280,7 @@ const materials: Material[] = [
   {
     "id": "mat-7dd9d1c3",
     "name": "銀火龍的翼爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "銀火龍",
     "sources": [
       "銀火龍"
@@ -1288,7 +1289,7 @@ const materials: Material[] = [
   {
     "id": "mat-99a3d156",
     "name": "銀火龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "銀火龍",
     "sources": [
       "銀火龍"
@@ -1297,7 +1298,7 @@ const materials: Material[] = [
   {
     "id": "mat-bf18aa08",
     "name": "骨鎚龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "骨鎚龍",
     "sources": [
       "骨鎚龍"
@@ -1306,7 +1307,7 @@ const materials: Material[] = [
   {
     "id": "mat-b0df689c",
     "name": "骨鎚龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "骨鎚龍",
     "sources": [
       "骨鎚龍"
@@ -1315,7 +1316,7 @@ const materials: Material[] = [
   {
     "id": "mat-9ade39e3",
     "name": "骨鎚龍的骨髓",
-    "rarity": null,
+    "rarity": 5,
     "category": "骨鎚龍",
     "sources": [
       "骨鎚龍"
@@ -1324,7 +1325,7 @@ const materials: Material[] = [
   {
     "id": "mat-84f992d0",
     "name": "骨鎚龍的黑油殼",
-    "rarity": null,
+    "rarity": 3,
     "category": "骨鎚龍",
     "sources": [
       "骨鎚龍"
@@ -1333,7 +1334,7 @@ const materials: Material[] = [
   {
     "id": "mat-bb31d8af",
     "name": "骨鎚龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "骨鎚龍",
     "sources": [
       "骨鎚龍"
@@ -1342,7 +1343,7 @@ const materials: Material[] = [
   {
     "id": "mat-e44c80cb",
     "name": "骨鎚龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "骨鎚龍",
     "sources": [
       "骨鎚龍"
@@ -1351,7 +1352,7 @@ const materials: Material[] = [
   {
     "id": "mat-8ecee9e7",
     "name": "猛牛龍的毛皮",
-    "rarity": null,
+    "rarity": 3,
     "category": "猛牛龍",
     "sources": [
       "猛牛龍"
@@ -1360,7 +1361,7 @@ const materials: Material[] = [
   {
     "id": "mat-4f5261a3",
     "name": "猛牛龍的巨大角",
-    "rarity": null,
+    "rarity": 5,
     "category": "猛牛龍",
     "sources": [
       "猛牛龍"
@@ -1369,7 +1370,7 @@ const materials: Material[] = [
   {
     "id": "mat-6055f1ec",
     "name": "猛牛龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "猛牛龍",
     "sources": [
       "猛牛龍"
@@ -1378,7 +1379,7 @@ const materials: Material[] = [
   {
     "id": "mat-6106ca68",
     "name": "猛牛龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "猛牛龍",
     "sources": [
       "猛牛龍"
@@ -1387,7 +1388,7 @@ const materials: Material[] = [
   {
     "id": "mat-36ad8c10",
     "name": "猛牛龍的背甲",
-    "rarity": null,
+    "rarity": 1,
     "category": "猛牛龍",
     "sources": [
       "猛牛龍"
@@ -1396,7 +1397,7 @@ const materials: Material[] = [
   {
     "id": "mat-e4e09138",
     "name": "猛牛龍的優質甲殼",
-    "rarity": null,
+    "rarity": 4,
     "category": "猛牛龍",
     "sources": [
       "猛牛龍"
@@ -1405,7 +1406,7 @@ const materials: Material[] = [
   {
     "id": "barioth-claw",
     "name": "冰牙龍的爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "冰牙龍",
     "sources": [
       "冰牙龍"
@@ -1414,7 +1415,7 @@ const materials: Material[] = [
   {
     "id": "barioth-shell",
     "name": "冰牙龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "冰牙龍",
     "sources": [
       "冰牙龍"
@@ -1423,7 +1424,7 @@ const materials: Material[] = [
   {
     "id": "barioth-tail",
     "name": "冰牙龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "冰牙龍",
     "sources": [
       "冰牙龍"
@@ -1432,7 +1433,7 @@ const materials: Material[] = [
   {
     "id": "barioth-spike",
     "name": "冰牙龍的棘",
-    "rarity": null,
+    "rarity": 3,
     "category": "冰牙龍",
     "sources": [
       "冰牙龍"
@@ -1441,7 +1442,7 @@ const materials: Material[] = [
   {
     "id": "barioth-primeclaw",
     "name": "冰牙龍的優質利爪",
-    "rarity": null,
+    "rarity": 4,
     "category": "冰牙龍",
     "sources": [
       "冰牙龍"
@@ -1450,7 +1451,7 @@ const materials: Material[] = [
   {
     "id": "amber-tusk",
     "name": "琥珀色的牙",
-    "rarity": null,
+    "rarity": 5,
     "category": "冰牙龍",
     "sources": [
       "冰牙龍"
@@ -1459,7 +1460,7 @@ const materials: Material[] = [
   {
     "id": "mat-af405067",
     "name": "雷狼龍的爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "雷狼龍",
     "sources": [
       "雷狼龍"
@@ -1468,7 +1469,7 @@ const materials: Material[] = [
   {
     "id": "mat-43e24f19",
     "name": "雷狼龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "雷狼龍",
     "sources": [
       "雷狼龍"
@@ -1477,7 +1478,7 @@ const materials: Material[] = [
   {
     "id": "mat-c5b4a9cd",
     "name": "雷狼龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "雷狼龍",
     "sources": [
       "雷狼龍"
@@ -1486,7 +1487,7 @@ const materials: Material[] = [
   {
     "id": "mat-f8ac66bf",
     "name": "雷狼龍的角",
-    "rarity": null,
+    "rarity": 5,
     "category": "雷狼龍",
     "sources": [
       "雷狼龍"
@@ -1495,7 +1496,7 @@ const materials: Material[] = [
   {
     "id": "mat-37e04a5c",
     "name": "雷狼龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "雷狼龍",
     "sources": [
       "雷狼龍"
@@ -1504,7 +1505,7 @@ const materials: Material[] = [
   {
     "id": "mat-ba93db99",
     "name": "雷狼龍的帶電毛",
-    "rarity": null,
+    "rarity": 3,
     "category": "雷狼龍",
     "sources": [
       "雷狼龍"
@@ -1513,7 +1514,7 @@ const materials: Material[] = [
   {
     "id": "mat-a461f0f0",
     "name": "雷狼龍的優質利爪",
-    "rarity": null,
+    "rarity": 4,
     "category": "雷狼龍",
     "sources": [
       "雷狼龍"
@@ -1522,7 +1523,7 @@ const materials: Material[] = [
   {
     "id": "mat-660087e2",
     "name": "獄狼龍的爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "獄狼龍",
     "sources": [
       "獄狼龍"
@@ -1531,7 +1532,7 @@ const materials: Material[] = [
   {
     "id": "mat-e92c8e42",
     "name": "獄狼龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "獄狼龍",
     "sources": [
       "獄狼龍"
@@ -1540,7 +1541,7 @@ const materials: Material[] = [
   {
     "id": "mat-dfa2dad6",
     "name": "獄狼龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "獄狼龍",
     "sources": [
       "獄狼龍"
@@ -1549,7 +1550,7 @@ const materials: Material[] = [
   {
     "id": "mat-bea4ca6a",
     "name": "獄狼龍的角",
-    "rarity": null,
+    "rarity": 5,
     "category": "獄狼龍",
     "sources": [
       "獄狼龍"
@@ -1558,7 +1559,7 @@ const materials: Material[] = [
   {
     "id": "mat-0bf4c39b",
     "name": "獄狼龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "獄狼龍",
     "sources": [
       "獄狼龍"
@@ -1567,7 +1568,7 @@ const materials: Material[] = [
   {
     "id": "mat-565d149b",
     "name": "獄狼龍的滅龍毛",
-    "rarity": null,
+    "rarity": 3,
     "category": "獄狼龍",
     "sources": [
       "獄狼龍"
@@ -1576,7 +1577,7 @@ const materials: Material[] = [
   {
     "id": "mat-15595fab",
     "name": "獄狼龍的優質利爪",
-    "rarity": null,
+    "rarity": 4,
     "category": "獄狼龍",
     "sources": [
       "獄狼龍"
@@ -1585,7 +1586,7 @@ const materials: Material[] = [
   {
     "id": "mat-ce1785ad",
     "name": "眩鳥的爪",
-    "rarity": null,
+    "rarity": 2,
     "category": "眩鳥",
     "sources": [
       "眩鳥"
@@ -1594,7 +1595,7 @@ const materials: Material[] = [
   {
     "id": "mat-4a1d01e1",
     "name": "眩鳥的皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "眩鳥",
     "sources": [
       "眩鳥"
@@ -1603,7 +1604,7 @@ const materials: Material[] = [
   {
     "id": "mat-9456a44e",
     "name": "眩鳥的發光膜",
-    "rarity": null,
+    "rarity": 3,
     "category": "眩鳥",
     "sources": [
       "眩鳥"
@@ -1612,7 +1613,7 @@ const materials: Material[] = [
   {
     "id": "mat-8d522371",
     "name": "眩鳥的優質皮",
-    "rarity": null,
+    "rarity": 4,
     "category": "眩鳥",
     "sources": [
       "眩鳥"
@@ -1621,7 +1622,7 @@ const materials: Material[] = [
   {
     "id": "mat-69f0335e",
     "name": "眩鳥的優質發光膜",
-    "rarity": null,
+    "rarity": 5,
     "category": "眩鳥",
     "sources": [
       "眩鳥"
@@ -1630,7 +1631,7 @@ const materials: Material[] = [
   {
     "id": "mat-cfc6a866",
     "name": "眩鳥的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "眩鳥",
     "sources": [
       "眩鳥"
@@ -1639,7 +1640,7 @@ const materials: Material[] = [
   {
     "id": "mat-b94302fc",
     "name": "慘爪龍的爪",
-    "rarity": null,
+    "rarity": 3,
     "category": "慘爪龍",
     "sources": [
       "慘爪龍"
@@ -1648,7 +1649,7 @@ const materials: Material[] = [
   {
     "id": "mat-29c7629c",
     "name": "慘爪龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "慘爪龍",
     "sources": [
       "慘爪龍"
@@ -1657,7 +1658,7 @@ const materials: Material[] = [
   {
     "id": "mat-5c1edc6d",
     "name": "慘爪龍的逆鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "慘爪龍",
     "sources": [
       "慘爪龍"
@@ -1666,7 +1667,7 @@ const materials: Material[] = [
   {
     "id": "mat-03a642e7",
     "name": "慘爪龍的硬筋",
-    "rarity": null,
+    "rarity": 1,
     "category": "慘爪龍",
     "sources": [
       "慘爪龍"
@@ -1675,7 +1676,7 @@ const materials: Material[] = [
   {
     "id": "mat-e9abc6af",
     "name": "慘爪龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "慘爪龍",
     "sources": [
       "慘爪龍"
@@ -1684,7 +1685,7 @@ const materials: Material[] = [
   {
     "id": "mat-0d965ecb",
     "name": "慘爪龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "慘爪龍",
     "sources": [
       "慘爪龍"
@@ -1693,7 +1694,7 @@ const materials: Material[] = [
   {
     "id": "mat-3dcd2055",
     "name": "兇爪龍的爪",
-    "rarity": null,
+    "rarity": 3,
     "category": "兇爪龍",
     "sources": [
       "兇爪龍"
@@ -1702,7 +1703,7 @@ const materials: Material[] = [
   {
     "id": "mat-b01b47d7",
     "name": "兇爪龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "兇爪龍",
     "sources": [
       "兇爪龍"
@@ -1711,7 +1712,7 @@ const materials: Material[] = [
   {
     "id": "mat-d26dd8a2",
     "name": "兇爪龍的逆鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "兇爪龍",
     "sources": [
       "兇爪龍"
@@ -1720,7 +1721,7 @@ const materials: Material[] = [
   {
     "id": "mat-8e7830b8",
     "name": "兇爪龍的硬筋",
-    "rarity": null,
+    "rarity": 1,
     "category": "兇爪龍",
     "sources": [
       "兇爪龍"
@@ -1729,7 +1730,7 @@ const materials: Material[] = [
   {
     "id": "mat-bee13c8e",
     "name": "兇爪龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "兇爪龍",
     "sources": [
       "兇爪龍"
@@ -1738,7 +1739,7 @@ const materials: Material[] = [
   {
     "id": "mat-d1cb7abe",
     "name": "兇爪龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "兇爪龍",
     "sources": [
       "兇爪龍"
@@ -1747,7 +1748,7 @@ const materials: Material[] = [
   {
     "id": "mat-380801aa",
     "name": "恐暴龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "恐暴龍",
     "sources": [
       "恐暴龍"
@@ -1756,7 +1757,7 @@ const materials: Material[] = [
   {
     "id": "mat-03378478",
     "name": "恐暴龍的唾液",
-    "rarity": null,
+    "rarity": 6,
     "category": "恐暴龍",
     "sources": [
       "恐暴龍"
@@ -1765,7 +1766,7 @@ const materials: Material[] = [
   {
     "id": "mat-b5cd42d7",
     "name": "恐暴龍的黑皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "恐暴龍",
     "sources": [
       "恐暴龍"
@@ -1774,7 +1775,7 @@ const materials: Material[] = [
   {
     "id": "mat-5caba7bc",
     "name": "恐暴龍的黑鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "恐暴龍",
     "sources": [
       "恐暴龍"
@@ -1783,7 +1784,7 @@ const materials: Material[] = [
   {
     "id": "mat-d7c044b2",
     "name": "恐暴龍的鉤爪",
-    "rarity": null,
+    "rarity": 3,
     "category": "恐暴龍",
     "sources": [
       "恐暴龍"
@@ -1792,7 +1793,7 @@ const materials: Material[] = [
   {
     "id": "mat-5782fbf1",
     "name": "恐暴龍的頭殼",
-    "rarity": null,
+    "rarity": 5,
     "category": "恐暴龍",
     "sources": [
       "恐暴龍"
@@ -1801,7 +1802,7 @@ const materials: Material[] = [
   {
     "id": "mat-4454e3b6",
     "name": "恐暴龍的優質皮",
-    "rarity": null,
+    "rarity": 4,
     "category": "恐暴龍",
     "sources": [
       "恐暴龍"
@@ -1810,7 +1811,7 @@ const materials: Material[] = [
   {
     "id": "mat-78aad2d4",
     "name": "岩龍之翼",
-    "rarity": null,
+    "rarity": 3,
     "category": "岩龍",
     "sources": [
       "岩龍"
@@ -1819,7 +1820,7 @@ const materials: Material[] = [
   {
     "id": "mat-da9603b3",
     "name": "岩龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "岩龍",
     "sources": [
       "岩龍"
@@ -1828,7 +1829,7 @@ const materials: Material[] = [
   {
     "id": "mat-daf5ef77",
     "name": "岩龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "岩龍",
     "sources": [
       "岩龍"
@@ -1837,7 +1838,7 @@ const materials: Material[] = [
   {
     "id": "mat-e569b5d9",
     "name": "岩龍的胸殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "岩龍",
     "sources": [
       "岩龍"
@@ -1846,7 +1847,7 @@ const materials: Material[] = [
   {
     "id": "mat-44dd10a9",
     "name": "岩龍的優質胸殼",
-    "rarity": null,
+    "rarity": 4,
     "category": "岩龍",
     "sources": [
       "岩龍"
@@ -1855,7 +1856,7 @@ const materials: Material[] = [
   {
     "id": "mat-892e0ea3",
     "name": "岩龍的優質翼",
-    "rarity": null,
+    "rarity": 5,
     "category": "岩龍",
     "sources": [
       "岩龍"
@@ -1864,7 +1865,7 @@ const materials: Material[] = [
   {
     "id": "mat-cc0180a6",
     "name": "可疑的牙",
-    "rarity": null,
+    "rarity": 1,
     "category": "奇怪龍",
     "sources": [
       "奇怪龍"
@@ -1873,7 +1874,7 @@ const materials: Material[] = [
   {
     "id": "mat-43c1cb54",
     "name": "白化帶肉肋骨",
-    "rarity": null,
+    "rarity": 3,
     "category": "奇怪龍",
     "sources": [
       "奇怪龍"
@@ -1882,7 +1883,7 @@ const materials: Material[] = [
   {
     "id": "mat-592663f9",
     "name": "白化精華",
-    "rarity": null,
+    "rarity": 2,
     "category": "奇怪龍",
     "sources": [
       "奇怪龍"
@@ -1891,7 +1892,7 @@ const materials: Material[] = [
   {
     "id": "mat-a842d140",
     "name": "白化優質帶肉肋骨",
-    "rarity": null,
+    "rarity": 5,
     "category": "奇怪龍",
     "sources": [
       "奇怪龍"
@@ -1900,7 +1901,7 @@ const materials: Material[] = [
   {
     "id": "mat-2d55cec5",
     "name": "富有彈性的皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "奇怪龍",
     "sources": [
       "奇怪龍"
@@ -1909,7 +1910,7 @@ const materials: Material[] = [
   {
     "id": "mat-5cbd0cc5",
     "name": "富有彈性的優質皮",
-    "rarity": null,
+    "rarity": 4,
     "category": "奇怪龍",
     "sources": [
       "奇怪龍"
@@ -1918,7 +1919,7 @@ const materials: Material[] = [
   {
     "id": "mat-1afc6639",
     "name": "古龍之血",
-    "rarity": null,
+    "rarity": 4,
     "category": "鋼龍",
     "sources": [
       "鋼龍"
@@ -1927,7 +1928,7 @@ const materials: Material[] = [
   {
     "id": "mat-05b0e915",
     "name": "鋼的龍鱗",
-    "rarity": null,
+    "rarity": 3,
     "category": "鋼龍",
     "sources": [
       "鋼龍"
@@ -1936,7 +1937,7 @@ const materials: Material[] = [
   {
     "id": "mat-28366ab4",
     "name": "鋼龍的甲殼",
-    "rarity": null,
+    "rarity": 3,
     "category": "鋼龍",
     "sources": [
       "鋼龍"
@@ -1945,7 +1946,7 @@ const materials: Material[] = [
   {
     "id": "mat-3fcef370",
     "name": "鋼龍的尾巴",
-    "rarity": null,
+    "rarity": 5,
     "category": "鋼龍",
     "sources": [
       "鋼龍"
@@ -1954,7 +1955,7 @@ const materials: Material[] = [
   {
     "id": "mat-76293960",
     "name": "鋼龍的角",
-    "rarity": null,
+    "rarity": 6,
     "category": "鋼龍",
     "sources": [
       "鋼龍"
@@ -1963,7 +1964,7 @@ const materials: Material[] = [
   {
     "id": "mat-9f82be85",
     "name": "泡狐龍的爪",
-    "rarity": null,
+    "rarity": 3,
     "category": "泡狐龍",
     "sources": [
       "泡狐龍"
@@ -1972,7 +1973,7 @@ const materials: Material[] = [
   {
     "id": "mat-29aa4527",
     "name": "泡狐龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "泡狐龍",
     "sources": [
       "泡狐龍"
@@ -1981,7 +1982,7 @@ const materials: Material[] = [
   {
     "id": "mat-397f7792",
     "name": "泡狐龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "泡狐龍",
     "sources": [
       "泡狐龍"
@@ -1990,7 +1991,7 @@ const materials: Material[] = [
   {
     "id": "mat-9072aa8b",
     "name": "泡狐龍的紫毛",
-    "rarity": null,
+    "rarity": 1,
     "category": "泡狐龍",
     "sources": [
       "泡狐龍"
@@ -1999,7 +2000,7 @@ const materials: Material[] = [
   {
     "id": "mat-6fb15be2",
     "name": "泡狐龍的優質利爪",
-    "rarity": null,
+    "rarity": 5,
     "category": "泡狐龍",
     "sources": [
       "泡狐龍"
@@ -2008,7 +2009,7 @@ const materials: Material[] = [
   {
     "id": "mat-8964aefb",
     "name": "泡狐龍的優質紫毛",
-    "rarity": null,
+    "rarity": 4,
     "category": "泡狐龍",
     "sources": [
       "泡狐龍"
@@ -2017,7 +2018,7 @@ const materials: Material[] = [
   {
     "id": "mat-11d6498e",
     "name": "泡狐龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "泡狐龍",
     "sources": [
       "泡狐龍"
@@ -2026,7 +2027,7 @@ const materials: Material[] = [
   {
     "id": "mat-4943cc89",
     "name": "炎王龍的甲殼",
-    "rarity": null,
+    "rarity": 3,
     "category": "炎王龍",
     "sources": [
       "炎王龍"
@@ -2035,7 +2036,7 @@ const materials: Material[] = [
   {
     "id": "mat-d9039bbd",
     "name": "炎王龍的尾巴",
-    "rarity": null,
+    "rarity": 5,
     "category": "炎王龍",
     "sources": [
       "炎王龍"
@@ -2044,7 +2045,7 @@ const materials: Material[] = [
   {
     "id": "mat-bfc5516f",
     "name": "炎王龍的角",
-    "rarity": null,
+    "rarity": 6,
     "category": "炎王龍",
     "sources": [
       "炎王龍"
@@ -2053,7 +2054,7 @@ const materials: Material[] = [
   {
     "id": "mat-28638ae3",
     "name": "炎的龍鱗",
-    "rarity": null,
+    "rarity": 3,
     "category": "炎王龍",
     "sources": [
       "炎王龍"
@@ -2062,7 +2063,7 @@ const materials: Material[] = [
   {
     "id": "mat-4e6c5982",
     "name": "傘鳥的羽鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "傘鳥",
     "sources": [
       "傘鳥"
@@ -2071,7 +2072,7 @@ const materials: Material[] = [
   {
     "id": "mat-9c6f0bcd",
     "name": "傘鳥的喙",
-    "rarity": null,
+    "rarity": 2,
     "category": "傘鳥",
     "sources": [
       "傘鳥"
@@ -2080,7 +2081,7 @@ const materials: Material[] = [
   {
     "id": "mat-8ddfac43",
     "name": "傘鳥的頭冠",
-    "rarity": null,
+    "rarity": 3,
     "category": "傘鳥",
     "sources": [
       "傘鳥"
@@ -2089,7 +2090,7 @@ const materials: Material[] = [
   {
     "id": "mat-b569a386",
     "name": "傘鳥的優質羽鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "傘鳥",
     "sources": [
       "傘鳥"
@@ -2098,7 +2099,7 @@ const materials: Material[] = [
   {
     "id": "mat-aeb02d07",
     "name": "傘鳥的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "傘鳥",
     "sources": [
       "傘鳥"
@@ -2107,7 +2108,7 @@ const materials: Material[] = [
   {
     "id": "mat-4dfd3903",
     "name": "傘鳥的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "傘鳥",
     "sources": [
       "傘鳥"
@@ -2116,7 +2117,7 @@ const materials: Material[] = [
   {
     "id": "mat-5451d850",
     "name": "金黃色的毛",
-    "rarity": null,
+    "rarity": 6,
     "category": "金獅子",
     "sources": [
       "金獅子"
@@ -2125,7 +2126,7 @@ const materials: Material[] = [
   {
     "id": "mat-7f6432df",
     "name": "金獅子的爪",
-    "rarity": null,
+    "rarity": 3,
     "category": "金獅子",
     "sources": [
       "金獅子"
@@ -2134,7 +2135,7 @@ const materials: Material[] = [
   {
     "id": "mat-f064e4c2",
     "name": "金獅子的牙",
-    "rarity": null,
+    "rarity": 1,
     "category": "金獅子",
     "sources": [
       "金獅子"
@@ -2143,7 +2144,7 @@ const materials: Material[] = [
   {
     "id": "mat-ef9edc95",
     "name": "金獅子的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "金獅子",
     "sources": [
       "金獅子"
@@ -2152,7 +2153,7 @@ const materials: Material[] = [
   {
     "id": "mat-78d48447",
     "name": "金獅子的角",
-    "rarity": null,
+    "rarity": 5,
     "category": "金獅子",
     "sources": [
       "金獅子"
@@ -2161,7 +2162,7 @@ const materials: Material[] = [
   {
     "id": "mat-aadf0093",
     "name": "金獅子的黑毛",
-    "rarity": null,
+    "rarity": 1,
     "category": "金獅子",
     "sources": [
       "金獅子"
@@ -2170,7 +2171,7 @@ const materials: Material[] = [
   {
     "id": "mat-0d5b9902",
     "name": "金獅子的優質牙",
-    "rarity": null,
+    "rarity": 4,
     "category": "金獅子",
     "sources": [
       "金獅子"
@@ -2179,7 +2180,7 @@ const materials: Material[] = [
   {
     "id": "mat-bed2b094",
     "name": "怨虎龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "怨虎龍",
     "sources": [
       "怨虎龍"
@@ -2188,7 +2189,7 @@ const materials: Material[] = [
   {
     "id": "mat-3ce3b471",
     "name": "怨虎龍的逆鱗",
-    "rarity": null,
+    "rarity": 5,
     "category": "怨虎龍",
     "sources": [
       "怨虎龍"
@@ -2197,7 +2198,7 @@ const materials: Material[] = [
   {
     "id": "mat-9df43008",
     "name": "怨虎龍的兜角",
-    "rarity": null,
+    "rarity": 3,
     "category": "怨虎龍",
     "sources": [
       "怨虎龍"
@@ -2206,7 +2207,7 @@ const materials: Material[] = [
   {
     "id": "mat-7b92b972",
     "name": "怨虎龍的腕刃",
-    "rarity": null,
+    "rarity": 4,
     "category": "怨虎龍",
     "sources": [
       "怨虎龍"
@@ -2215,7 +2216,7 @@ const materials: Material[] = [
   {
     "id": "mat-0eca951c",
     "name": "怨虎龍的槍刃尾",
-    "rarity": null,
+    "rarity": 2,
     "category": "怨虎龍",
     "sources": [
       "怨虎龍"
@@ -2224,7 +2225,7 @@ const materials: Material[] = [
   {
     "id": "mat-649577df",
     "name": "怨虎龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "怨虎龍",
     "sources": [
       "怨虎龍"
@@ -2233,7 +2234,7 @@ const materials: Material[] = [
   {
     "id": "mat-87555331",
     "name": "不滅的龍鱗",
-    "rarity": null,
+    "rarity": 3,
     "category": "滅盡龍",
     "sources": [
       "滅盡龍"
@@ -2242,7 +2243,7 @@ const materials: Material[] = [
   {
     "id": "mat-7eab71af",
     "name": "滅盡龍的大角",
-    "rarity": null,
+    "rarity": 6,
     "category": "滅盡龍",
     "sources": [
       "滅盡龍"
@@ -2251,7 +2252,7 @@ const materials: Material[] = [
   {
     "id": "mat-77ff9f2c",
     "name": "滅盡龍的甲殼",
-    "rarity": null,
+    "rarity": 3,
     "category": "滅盡龍",
     "sources": [
       "滅盡龍"
@@ -2260,7 +2261,7 @@ const materials: Material[] = [
   {
     "id": "mat-5f511728",
     "name": "滅盡龍的尾巴",
-    "rarity": null,
+    "rarity": 5,
     "category": "滅盡龍",
     "sources": [
       "滅盡龍"
@@ -2269,7 +2270,7 @@ const materials: Material[] = [
   {
     "id": "mat-d3a4afe1",
     "name": "白兔獸的毛",
-    "rarity": null,
+    "rarity": 1,
     "category": "白兔獸",
     "sources": [
       "白兔獸"
@@ -2278,7 +2279,7 @@ const materials: Material[] = [
   {
     "id": "mat-a5ab5b2e",
     "name": "白兔獸的冰爪",
-    "rarity": null,
+    "rarity": 2,
     "category": "白兔獸",
     "sources": [
       "白兔獸"
@@ -2287,7 +2288,7 @@ const materials: Material[] = [
   {
     "id": "mat-6c4aea29",
     "name": "白兔獸的耳",
-    "rarity": null,
+    "rarity": 1,
     "category": "白兔獸",
     "sources": [
       "白兔獸"
@@ -2296,7 +2297,7 @@ const materials: Material[] = [
   {
     "id": "mat-1729aacb",
     "name": "白兔獸的腹甲",
-    "rarity": null,
+    "rarity": 3,
     "category": "白兔獸",
     "sources": [
       "白兔獸"
@@ -2305,7 +2306,7 @@ const materials: Material[] = [
   {
     "id": "mat-89a800e5",
     "name": "白兔獸的優質毛",
-    "rarity": null,
+    "rarity": 4,
     "category": "白兔獸",
     "sources": [
       "白兔獸"
@@ -2314,7 +2315,7 @@ const materials: Material[] = [
   {
     "id": "mat-32306b5d",
     "name": "白兔獸的優質耳",
-    "rarity": null,
+    "rarity": 5,
     "category": "白兔獸",
     "sources": [
       "白兔獸"
@@ -2323,7 +2324,7 @@ const materials: Material[] = [
   {
     "id": "mat-9e307b9f",
     "name": "赤甲獸的爪",
-    "rarity": null,
+    "rarity": 2,
     "category": "赤甲獸",
     "sources": [
       "赤甲獸"
@@ -2332,7 +2333,7 @@ const materials: Material[] = [
   {
     "id": "mat-a18091c1",
     "name": "赤甲獸的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "赤甲獸",
     "sources": [
       "赤甲獸"
@@ -2341,7 +2342,7 @@ const materials: Material[] = [
   {
     "id": "mat-219e8045",
     "name": "赤甲獸的骨",
-    "rarity": null,
+    "rarity": 3,
     "category": "赤甲獸",
     "sources": [
       "赤甲獸"
@@ -2350,7 +2351,7 @@ const materials: Material[] = [
   {
     "id": "mat-5593cb73",
     "name": "赤甲獸的蛇腹甲",
-    "rarity": null,
+    "rarity": 1,
     "category": "赤甲獸",
     "sources": [
       "赤甲獸"
@@ -2359,7 +2360,7 @@ const materials: Material[] = [
   {
     "id": "mat-0382ebdf",
     "name": "赤甲獸的優質爪",
-    "rarity": null,
+    "rarity": 5,
     "category": "赤甲獸",
     "sources": [
       "赤甲獸"
@@ -2368,7 +2369,7 @@ const materials: Material[] = [
   {
     "id": "mat-5f6e0db3",
     "name": "赤甲獸的優質蛇腹甲",
-    "rarity": null,
+    "rarity": 4,
     "category": "赤甲獸",
     "sources": [
       "赤甲獸"
@@ -2377,7 +2378,7 @@ const materials: Material[] = [
   {
     "id": "mat-0717d73a",
     "name": "人魚龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "人魚龍",
     "sources": [
       "人魚龍"
@@ -2386,7 +2387,7 @@ const materials: Material[] = [
   {
     "id": "mat-815afe5e",
     "name": "人魚龍的鉤爪",
-    "rarity": null,
+    "rarity": 2,
     "category": "人魚龍",
     "sources": [
       "人魚龍"
@@ -2395,7 +2396,7 @@ const materials: Material[] = [
   {
     "id": "mat-94731b29",
     "name": "人魚龍的髮鰭",
-    "rarity": null,
+    "rarity": 3,
     "category": "人魚龍",
     "sources": [
       "人魚龍"
@@ -2404,7 +2405,7 @@ const materials: Material[] = [
   {
     "id": "mat-d203b4a5",
     "name": "人魚龍的優質髮鰭",
-    "rarity": null,
+    "rarity": 5,
     "category": "人魚龍",
     "sources": [
       "人魚龍"
@@ -2413,7 +2414,7 @@ const materials: Material[] = [
   {
     "id": "mat-0abe47d5",
     "name": "人魚龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "人魚龍",
     "sources": [
       "人魚龍"
@@ -2422,7 +2423,7 @@ const materials: Material[] = [
   {
     "id": "mat-27e11b09",
     "name": "人魚龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "人魚龍",
     "sources": [
       "人魚龍"
@@ -2431,7 +2432,7 @@ const materials: Material[] = [
   {
     "id": "mat-7942d9b7",
     "name": "轟龍的爪",
-    "rarity": null,
+    "rarity": 4,
     "category": "轟龍",
     "sources": [
       "轟龍"
@@ -2440,7 +2441,7 @@ const materials: Material[] = [
   {
     "id": "mat-6a42c21a",
     "name": "轟龍的牙",
-    "rarity": null,
+    "rarity": 3,
     "category": "轟龍",
     "sources": [
       "轟龍"
@@ -2449,7 +2450,7 @@ const materials: Material[] = [
   {
     "id": "mat-6809b089",
     "name": "轟龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "轟龍",
     "sources": [
       "轟龍"
@@ -2458,7 +2459,7 @@ const materials: Material[] = [
   {
     "id": "mat-cee817bd",
     "name": "轟龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "轟龍",
     "sources": [
       "轟龍"
@@ -2467,7 +2468,7 @@ const materials: Material[] = [
   {
     "id": "mat-194df66c",
     "name": "轟龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "轟龍",
     "sources": [
       "轟龍"
@@ -2476,7 +2477,7 @@ const materials: Material[] = [
   {
     "id": "mat-ad7b72e6",
     "name": "轟龍的頭殼",
-    "rarity": null,
+    "rarity": 5,
     "category": "轟龍",
     "sources": [
       "轟龍"
@@ -2485,7 +2486,7 @@ const materials: Material[] = [
   {
     "id": "mat-5c654e10",
     "name": "轟龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "轟龍",
     "sources": [
       "轟龍"
@@ -2494,7 +2495,7 @@ const materials: Material[] = [
   {
     "id": "mat-c5693a66",
     "name": "黑轟龍的爪",
-    "rarity": null,
+    "rarity": 4,
     "category": "黑轟龍",
     "sources": [
       "黑轟龍"
@@ -2503,7 +2504,7 @@ const materials: Material[] = [
   {
     "id": "mat-b4691fa3",
     "name": "黑轟龍的牙",
-    "rarity": null,
+    "rarity": 3,
     "category": "黑轟龍",
     "sources": [
       "黑轟龍"
@@ -2512,7 +2513,7 @@ const materials: Material[] = [
   {
     "id": "mat-20ce2dd6",
     "name": "黑轟龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "黑轟龍",
     "sources": [
       "黑轟龍"
@@ -2521,7 +2522,7 @@ const materials: Material[] = [
   {
     "id": "mat-20a280a2",
     "name": "黑轟龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "黑轟龍",
     "sources": [
       "黑轟龍"
@@ -2530,7 +2531,7 @@ const materials: Material[] = [
   {
     "id": "mat-4f83cd47",
     "name": "黑轟龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "黑轟龍",
     "sources": [
       "黑轟龍"
@@ -2539,7 +2540,7 @@ const materials: Material[] = [
   {
     "id": "mat-7f800e99",
     "name": "黑轟龍的頭殼",
-    "rarity": null,
+    "rarity": 5,
     "category": "黑轟龍",
     "sources": [
       "黑轟龍"
@@ -2548,7 +2549,7 @@ const materials: Material[] = [
   {
     "id": "mat-c2ab53ad",
     "name": "黑轟龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "黑轟龍",
     "sources": [
       "黑轟龍"
@@ -2557,7 +2558,7 @@ const materials: Material[] = [
   {
     "id": "mat-f204cf50",
     "name": "麒麟皮",
-    "rarity": null,
+    "rarity": 3,
     "category": "麒麟",
     "sources": [
       "麒麟"
@@ -2566,7 +2567,7 @@ const materials: Material[] = [
   {
     "id": "mat-62eff0d6",
     "name": "麒麟的雷玉",
-    "rarity": null,
+    "rarity": 6,
     "category": "麒麟",
     "sources": [
       "麒麟"
@@ -2575,7 +2576,7 @@ const materials: Material[] = [
   {
     "id": "mat-9968e56b",
     "name": "麒麟的雷角",
-    "rarity": null,
+    "rarity": 3,
     "category": "麒麟",
     "sources": [
       "麒麟"
@@ -2584,7 +2585,7 @@ const materials: Material[] = [
   {
     "id": "mat-92de2664",
     "name": "麒麟的鬃毛",
-    "rarity": null,
+    "rarity": 5,
     "category": "麒麟",
     "sources": [
       "麒麟"
@@ -2593,7 +2594,7 @@ const materials: Material[] = [
   {
     "id": "mat-6a356c1b",
     "name": "爆鱗龍的爪",
-    "rarity": null,
+    "rarity": 3,
     "category": "爆鱗龍",
     "sources": [
       "爆鱗龍"
@@ -2602,7 +2603,7 @@ const materials: Material[] = [
   {
     "id": "mat-69f3d83d",
     "name": "爆鱗龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "爆鱗龍",
     "sources": [
       "爆鱗龍"
@@ -2611,7 +2612,7 @@ const materials: Material[] = [
   {
     "id": "mat-e4f02cf9",
     "name": "爆鱗龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "爆鱗龍",
     "sources": [
       "爆鱗龍"
@@ -2620,7 +2621,7 @@ const materials: Material[] = [
   {
     "id": "mat-d476e2e8",
     "name": "爆鱗龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "爆鱗龍",
     "sources": [
       "爆鱗龍"
@@ -2629,7 +2630,7 @@ const materials: Material[] = [
   {
     "id": "mat-a04a381d",
     "name": "爆鱗龍的翼",
-    "rarity": null,
+    "rarity": 4,
     "category": "爆鱗龍",
     "sources": [
       "爆鱗龍"
@@ -2638,7 +2639,7 @@ const materials: Material[] = [
   {
     "id": "mat-9a96e0cf",
     "name": "爆鱗龍的爆腺",
-    "rarity": null,
+    "rarity": 5,
     "category": "爆鱗龍",
     "sources": [
       "爆鱗龍"
@@ -2647,7 +2648,7 @@ const materials: Material[] = [
   {
     "id": "mat-34b402ac",
     "name": "爆鱗龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "爆鱗龍",
     "sources": [
       "爆鱗龍"
@@ -2656,7 +2657,7 @@ const materials: Material[] = [
   {
     "id": "mat-ccc2b212",
     "name": "纏蛙的下顎",
-    "rarity": null,
+    "rarity": 3,
     "category": "纏蛙",
     "sources": [
       "纏蛙"
@@ -2665,7 +2666,7 @@ const materials: Material[] = [
   {
     "id": "mat-537d34a7",
     "name": "纏蛙的皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "纏蛙",
     "sources": [
       "纏蛙"
@@ -2674,7 +2675,7 @@ const materials: Material[] = [
   {
     "id": "mat-7704c342",
     "name": "纏蛙的優質纏甲",
-    "rarity": null,
+    "rarity": 5,
     "category": "纏蛙",
     "sources": [
       "纏蛙"
@@ -2683,7 +2684,7 @@ const materials: Material[] = [
   {
     "id": "mat-c35b239c",
     "name": "纏蛙的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "纏蛙",
     "sources": [
       "纏蛙"
@@ -2692,7 +2693,7 @@ const materials: Material[] = [
   {
     "id": "mat-6d721632",
     "name": "纏蛙的纏甲",
-    "rarity": null,
+    "rarity": 2,
     "category": "纏蛙",
     "sources": [
       "纏蛙"
@@ -2701,7 +2702,7 @@ const materials: Material[] = [
   {
     "id": "mat-1b70dbec",
     "name": "纏蛙的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "纏蛙",
     "sources": [
       "纏蛙"
@@ -2710,7 +2711,7 @@ const materials: Material[] = [
   {
     "id": "mat-4c28dffe",
     "name": "青熊獸的毛",
-    "rarity": null,
+    "rarity": 1,
     "category": "青熊獸",
     "sources": [
       "青熊獸"
@@ -2719,7 +2720,7 @@ const materials: Material[] = [
   {
     "id": "mat-bd1cf9e1",
     "name": "青熊獸的爪",
-    "rarity": null,
+    "rarity": 2,
     "category": "青熊獸",
     "sources": [
       "青熊獸"
@@ -2728,7 +2729,7 @@ const materials: Material[] = [
   {
     "id": "mat-7fc62fbf",
     "name": "青熊獸的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "青熊獸",
     "sources": [
       "青熊獸"
@@ -2737,7 +2738,7 @@ const materials: Material[] = [
   {
     "id": "mat-2f5b733e",
     "name": "青熊獸的優質毛",
-    "rarity": null,
+    "rarity": 4,
     "category": "青熊獸",
     "sources": [
       "青熊獸"
@@ -2746,7 +2747,7 @@ const materials: Material[] = [
   {
     "id": "mat-87167141",
     "name": "青熊獸的優質臂甲",
-    "rarity": null,
+    "rarity": 5,
     "category": "青熊獸",
     "sources": [
       "青熊獸"
@@ -2755,7 +2756,7 @@ const materials: Material[] = [
   {
     "id": "mat-65215981",
     "name": "青熊獸的臂甲",
-    "rarity": null,
+    "rarity": 3,
     "category": "青熊獸",
     "sources": [
       "青熊獸"
@@ -2764,7 +2765,7 @@ const materials: Material[] = [
   {
     "id": "mat-49cb5b41",
     "name": "斬龍的牙",
-    "rarity": null,
+    "rarity": 4,
     "category": "斬龍",
     "sources": [
       "斬龍"
@@ -2773,7 +2774,7 @@ const materials: Material[] = [
   {
     "id": "mat-a3e38244",
     "name": "斬龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "斬龍",
     "sources": [
       "斬龍"
@@ -2782,7 +2783,7 @@ const materials: Material[] = [
   {
     "id": "mat-991e9156",
     "name": "斬龍的尾刃片",
-    "rarity": null,
+    "rarity": 2,
     "category": "斬龍",
     "sources": [
       "斬龍"
@@ -2791,7 +2792,7 @@ const materials: Material[] = [
   {
     "id": "mat-196e09b0",
     "name": "斬龍的炎狀殼",
-    "rarity": null,
+    "rarity": 5,
     "category": "斬龍",
     "sources": [
       "斬龍"
@@ -2800,7 +2801,7 @@ const materials: Material[] = [
   {
     "id": "mat-05077681",
     "name": "斬龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "斬龍",
     "sources": [
       "斬龍"
@@ -2809,7 +2810,7 @@ const materials: Material[] = [
   {
     "id": "mat-98a60f9e",
     "name": "斬龍的骨",
-    "rarity": null,
+    "rarity": 3,
     "category": "斬龍",
     "sources": [
       "斬龍"
@@ -2818,7 +2819,7 @@ const materials: Material[] = [
   {
     "id": "mat-43a263cf",
     "name": "斬龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "斬龍",
     "sources": [
       "斬龍"
@@ -2827,7 +2828,7 @@ const materials: Material[] = [
   {
     "id": "mat-fa620c4a",
     "name": "霞龍的皮",
-    "rarity": null,
+    "rarity": 3,
     "category": "霞龍",
     "sources": [
       "霞龍"
@@ -2836,7 +2837,7 @@ const materials: Material[] = [
   {
     "id": "mat-255d920a",
     "name": "霞龍的尾巴",
-    "rarity": null,
+    "rarity": 5,
     "category": "霞龍",
     "sources": [
       "霞龍"
@@ -2845,7 +2846,7 @@ const materials: Material[] = [
   {
     "id": "mat-dfa7bd36",
     "name": "霞龍的角",
-    "rarity": null,
+    "rarity": 6,
     "category": "霞龍",
     "sources": [
       "霞龍"
@@ -2854,7 +2855,7 @@ const materials: Material[] = [
   {
     "id": "mat-f5bc56d8",
     "name": "霞龍的骨",
-    "rarity": null,
+    "rarity": 3,
     "category": "霞龍",
     "sources": [
       "霞龍"
@@ -2863,7 +2864,7 @@ const materials: Material[] = [
   {
     "id": "mat-627a58a6",
     "name": "王者的喙",
-    "rarity": null,
+    "rarity": 3,
     "category": "毒狗龍王",
     "sources": [
       "毒狗龍王"
@@ -2872,7 +2873,7 @@ const materials: Material[] = [
   {
     "id": "mat-5744eaf6",
     "name": "王者的優質喙",
-    "rarity": null,
+    "rarity": 5,
     "category": "毒狗龍王",
     "sources": [
       "毒狗龍王"
@@ -2881,7 +2882,7 @@ const materials: Material[] = [
   {
     "id": "mat-8caadb9c",
     "name": "毒狗龍王的爪",
-    "rarity": null,
+    "rarity": 2,
     "category": "毒狗龍王",
     "sources": [
       "毒狗龍王"
@@ -2890,7 +2891,7 @@ const materials: Material[] = [
   {
     "id": "mat-08a552d0",
     "name": "毒狗龍王的皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "毒狗龍王",
     "sources": [
       "毒狗龍王"
@@ -2899,7 +2900,7 @@ const materials: Material[] = [
   {
     "id": "mat-0eeaa042",
     "name": "毒狗龍王的骨",
-    "rarity": null,
+    "rarity": 1,
     "category": "毒狗龍王",
     "sources": [
       "毒狗龍王"
@@ -2908,7 +2909,7 @@ const materials: Material[] = [
   {
     "id": "mat-1f31c725",
     "name": "毒狗龍的優質骨",
-    "rarity": null,
+    "rarity": 4,
     "category": "毒狗龍王",
     "sources": [
       "毒狗龍王"
@@ -2917,7 +2918,7 @@ const materials: Material[] = [
   {
     "id": "mat-8a6ce7fa",
     "name": "天狗獸的毛",
-    "rarity": null,
+    "rarity": 1,
     "category": "天狗獸",
     "sources": [
       "天狗獸"
@@ -2926,7 +2927,7 @@ const materials: Material[] = [
   {
     "id": "mat-c9f9c8a9",
     "name": "天狗獸的尾甲",
-    "rarity": null,
+    "rarity": 2,
     "category": "天狗獸",
     "sources": [
       "天狗獸"
@@ -2935,7 +2936,7 @@ const materials: Material[] = [
   {
     "id": "mat-e343a165",
     "name": "天狗獸的頭襟",
-    "rarity": null,
+    "rarity": 3,
     "category": "天狗獸",
     "sources": [
       "天狗獸"
@@ -2944,7 +2945,7 @@ const materials: Material[] = [
   {
     "id": "mat-23d41635",
     "name": "天狗獸的優質頭襟",
-    "rarity": null,
+    "rarity": 5,
     "category": "天狗獸",
     "sources": [
       "天狗獸"
@@ -2953,7 +2954,7 @@ const materials: Material[] = [
   {
     "id": "mat-3eda5838",
     "name": "天狗獸的優質臂羽",
-    "rarity": null,
+    "rarity": 4,
     "category": "天狗獸",
     "sources": [
       "天狗獸"
@@ -2962,7 +2963,7 @@ const materials: Material[] = [
   {
     "id": "mat-903bc6e8",
     "name": "天狗獸的臂羽",
-    "rarity": null,
+    "rarity": 1,
     "category": "天狗獸",
     "sources": [
       "天狗獸"
@@ -2971,7 +2972,7 @@ const materials: Material[] = [
   {
     "id": "mat-6c3dbdc0",
     "name": "冰魚龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "冰魚龍",
     "sources": [
       "冰魚龍"
@@ -2980,7 +2981,7 @@ const materials: Material[] = [
   {
     "id": "mat-2f93ca9c",
     "name": "冰魚龍的角",
-    "rarity": null,
+    "rarity": 3,
     "category": "冰魚龍",
     "sources": [
       "冰魚龍"
@@ -2989,7 +2990,7 @@ const materials: Material[] = [
   {
     "id": "mat-86aafbe5",
     "name": "冰魚龍的優質鰭",
-    "rarity": null,
+    "rarity": 5,
     "category": "冰魚龍",
     "sources": [
       "冰魚龍"
@@ -2998,7 +2999,7 @@ const materials: Material[] = [
   {
     "id": "mat-bcab50e7",
     "name": "冰魚龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "冰魚龍",
     "sources": [
       "冰魚龍"
@@ -3007,7 +3008,7 @@ const materials: Material[] = [
   {
     "id": "mat-467605d1",
     "name": "冰魚龍的鰭",
-    "rarity": null,
+    "rarity": 2,
     "category": "冰魚龍",
     "sources": [
       "冰魚龍"
@@ -3016,7 +3017,7 @@ const materials: Material[] = [
   {
     "id": "mat-ac76a663",
     "name": "冰魚龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "冰魚龍",
     "sources": [
       "冰魚龍"
@@ -3025,7 +3026,7 @@ const materials: Material[] = [
   {
     "id": "mat-a454d2e6",
     "name": "迅龍的刃翼",
-    "rarity": null,
+    "rarity": 5,
     "category": "迅龍",
     "sources": [
       "迅龍"
@@ -3034,7 +3035,7 @@ const materials: Material[] = [
   {
     "id": "mat-6fbb84f0",
     "name": "迅龍的牙",
-    "rarity": null,
+    "rarity": 3,
     "category": "迅龍",
     "sources": [
       "迅龍"
@@ -3043,7 +3044,7 @@ const materials: Material[] = [
   {
     "id": "mat-8215deb3",
     "name": "迅龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "迅龍",
     "sources": [
       "迅龍"
@@ -3052,7 +3053,7 @@ const materials: Material[] = [
   {
     "id": "mat-6e046e37",
     "name": "迅龍的尾棘",
-    "rarity": null,
+    "rarity": 4,
     "category": "迅龍",
     "sources": [
       "迅龍"
@@ -3061,7 +3062,7 @@ const materials: Material[] = [
   {
     "id": "mat-8182dde0",
     "name": "迅龍的骨髓",
-    "rarity": null,
+    "rarity": 6,
     "category": "迅龍",
     "sources": [
       "迅龍"
@@ -3070,7 +3071,7 @@ const materials: Material[] = [
   {
     "id": "mat-3f1ec029",
     "name": "迅龍的黑毛",
-    "rarity": null,
+    "rarity": 1,
     "category": "迅龍",
     "sources": [
       "迅龍"
@@ -3079,7 +3080,7 @@ const materials: Material[] = [
   {
     "id": "mat-7ea7bcfa",
     "name": "迅龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "迅龍",
     "sources": [
       "迅龍"
@@ -3088,7 +3089,7 @@ const materials: Material[] = [
   {
     "id": "mat-c7883715",
     "name": "溟波龍的爪",
-    "rarity": null,
+    "rarity": 3,
     "category": "溟波龍",
     "sources": [
       "溟波龍"
@@ -3097,7 +3098,7 @@ const materials: Material[] = [
   {
     "id": "mat-43811b49",
     "name": "溟波龍的皮",
-    "rarity": null,
+    "rarity": 3,
     "category": "溟波龍",
     "sources": [
       "溟波龍"
@@ -3106,7 +3107,7 @@ const materials: Material[] = [
   {
     "id": "mat-a3a1d797",
     "name": "溟波龍的尾巴",
-    "rarity": null,
+    "rarity": 5,
     "category": "溟波龍",
     "sources": [
       "溟波龍"
@@ -3115,7 +3116,7 @@ const materials: Material[] = [
   {
     "id": "mat-96192085",
     "name": "溟波龍的鬚",
-    "rarity": null,
+    "rarity": 6,
     "category": "溟波龍",
     "sources": [
       "溟波龍"
@@ -3124,7 +3125,7 @@ const materials: Material[] = [
   {
     "id": "mat-8d7cca66",
     "name": "冰狼龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "冰狼龍",
     "sources": [
       "冰狼龍"
@@ -3133,7 +3134,7 @@ const materials: Material[] = [
   {
     "id": "mat-d71e79d3",
     "name": "冰狼龍的朱爪",
-    "rarity": null,
+    "rarity": 3,
     "category": "冰狼龍",
     "sources": [
       "冰狼龍"
@@ -3142,7 +3143,7 @@ const materials: Material[] = [
   {
     "id": "mat-4c2da18a",
     "name": "冰狼龍的尾殼",
-    "rarity": null,
+    "rarity": 2,
     "category": "冰狼龍",
     "sources": [
       "冰狼龍"
@@ -3151,7 +3152,7 @@ const materials: Material[] = [
   {
     "id": "mat-ced11d2f",
     "name": "冰狼龍的優質朱爪",
-    "rarity": null,
+    "rarity": 5,
     "category": "冰狼龍",
     "sources": [
       "冰狼龍"
@@ -3160,7 +3161,7 @@ const materials: Material[] = [
   {
     "id": "mat-a4b29a59",
     "name": "冰狼龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "冰狼龍",
     "sources": [
       "冰狼龍"
@@ -3169,7 +3170,7 @@ const materials: Material[] = [
   {
     "id": "mat-2872b8fd",
     "name": "冰狼龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "冰狼龍",
     "sources": [
       "冰狼龍"
@@ -3178,7 +3179,7 @@ const materials: Material[] = [
   {
     "id": "mat-344c586d",
     "name": "剛纏獸的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "剛纏獸",
     "sources": [
       "剛纏獸"
@@ -3187,7 +3188,7 @@ const materials: Material[] = [
   {
     "id": "mat-51b61729",
     "name": "剛纏獸的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "剛纏獸",
     "sources": [
       "剛纏獸"
@@ -3196,7 +3197,7 @@ const materials: Material[] = [
   {
     "id": "mat-487a67ef",
     "name": "剛纏獸的壁拳",
-    "rarity": null,
+    "rarity": 3,
     "category": "剛纏獸",
     "sources": [
       "剛纏獸"
@@ -3205,7 +3206,7 @@ const materials: Material[] = [
   {
     "id": "mat-dfd4583f",
     "name": "剛纏獸的優質壁拳",
-    "rarity": null,
+    "rarity": 5,
     "category": "剛纏獸",
     "sources": [
       "剛纏獸"
@@ -3214,7 +3215,7 @@ const materials: Material[] = [
   {
     "id": "mat-2f3d754c",
     "name": "剛纏獸的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "剛纏獸",
     "sources": [
       "剛纏獸"
@@ -3223,7 +3224,7 @@ const materials: Material[] = [
   {
     "id": "mat-c8c7fd1c",
     "name": "剛纏獸的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "剛纏獸",
     "sources": [
       "剛纏獸"
@@ -3232,7 +3233,7 @@ const materials: Material[] = [
   {
     "id": "mat-b3b2c0b8",
     "name": "棘龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "棘龍",
     "sources": [
       "棘龍"
@@ -3241,7 +3242,7 @@ const materials: Material[] = [
   {
     "id": "mat-aa7ae94c",
     "name": "棘龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "棘龍",
     "sources": [
       "棘龍"
@@ -3250,7 +3251,7 @@ const materials: Material[] = [
   {
     "id": "mat-2f6487f4",
     "name": "棘龍的角",
-    "rarity": null,
+    "rarity": 3,
     "category": "棘龍",
     "sources": [
       "棘龍"
@@ -3259,7 +3260,7 @@ const materials: Material[] = [
   {
     "id": "mat-8c03de3d",
     "name": "棘龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "棘龍",
     "sources": [
       "棘龍"
@@ -3268,7 +3269,7 @@ const materials: Material[] = [
   {
     "id": "mat-2a61f182",
     "name": "棘龍的棘",
-    "rarity": null,
+    "rarity": 5,
     "category": "棘龍",
     "sources": [
       "棘龍"
@@ -3277,7 +3278,7 @@ const materials: Material[] = [
   {
     "id": "mat-3cd9dd9f",
     "name": "棘龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "棘龍",
     "sources": [
       "棘龍"
@@ -3286,7 +3287,7 @@ const materials: Material[] = [
   {
     "id": "mat-ac84c8bb",
     "name": "棘龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "棘龍",
     "sources": [
       "棘龍"
@@ -3295,7 +3296,7 @@ const materials: Material[] = [
   {
     "id": "mat-334b327f",
     "name": "爵銀龍的三叉尾",
-    "rarity": null,
+    "rarity": 5,
     "category": "爵銀龍",
     "sources": [
       "爵銀龍"
@@ -3304,7 +3305,7 @@ const materials: Material[] = [
   {
     "id": "mat-8273b357",
     "name": "爵銀龍的甲殼",
-    "rarity": null,
+    "rarity": 3,
     "category": "爵銀龍",
     "sources": [
       "爵銀龍"
@@ -3313,7 +3314,7 @@ const materials: Material[] = [
   {
     "id": "mat-63895d31",
     "name": "爵銀龍的角",
-    "rarity": null,
+    "rarity": 6,
     "category": "爵銀龍",
     "sources": [
       "爵銀龍"
@@ -3322,7 +3323,7 @@ const materials: Material[] = [
   {
     "id": "mat-e677476a",
     "name": "爵銀龍的鱗",
-    "rarity": null,
+    "rarity": 3,
     "category": "爵銀龍",
     "sources": [
       "爵銀龍"
@@ -3331,7 +3332,7 @@ const materials: Material[] = [
   {
     "id": "mat-33fc82d6",
     "name": "炎尾龍的引火液",
-    "rarity": null,
+    "rarity": 5,
     "category": "炎尾龍",
     "sources": [
       "炎尾龍"
@@ -3340,7 +3341,7 @@ const materials: Material[] = [
   {
     "id": "mat-5d4c1056",
     "name": "炎尾龍的皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "炎尾龍",
     "sources": [
       "炎尾龍"
@@ -3349,7 +3350,7 @@ const materials: Material[] = [
   {
     "id": "mat-234a4a16",
     "name": "炎尾龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "炎尾龍",
     "sources": [
       "炎尾龍"
@@ -3358,7 +3359,7 @@ const materials: Material[] = [
   {
     "id": "mat-a8cd9659",
     "name": "炎尾龍的頭冠",
-    "rarity": null,
+    "rarity": 3,
     "category": "炎尾龍",
     "sources": [
       "炎尾龍"
@@ -3367,7 +3368,7 @@ const materials: Material[] = [
   {
     "id": "mat-1b65c41d",
     "name": "炎尾龍的優質鱗",
-    "rarity": null,
+    "rarity": 4,
     "category": "炎尾龍",
     "sources": [
       "炎尾龍"
@@ -3376,7 +3377,7 @@ const materials: Material[] = [
   {
     "id": "mat-35acd3f1",
     "name": "炎尾龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "炎尾龍",
     "sources": [
       "炎尾龍"
@@ -3385,7 +3386,7 @@ const materials: Material[] = [
   {
     "id": "mat-f7a610dc",
     "name": "雪鬼獸的毛",
-    "rarity": null,
+    "rarity": 1,
     "category": "雪鬼獸",
     "sources": [
       "雪鬼獸"
@@ -3394,7 +3395,7 @@ const materials: Material[] = [
   {
     "id": "mat-04c40e53",
     "name": "雪鬼獸的皮",
-    "rarity": null,
+    "rarity": 1,
     "category": "雪鬼獸",
     "sources": [
       "雪鬼獸"
@@ -3403,7 +3404,7 @@ const materials: Material[] = [
   {
     "id": "mat-00122507",
     "name": "雪鬼獸的角",
-    "rarity": null,
+    "rarity": 3,
     "category": "雪鬼獸",
     "sources": [
       "雪鬼獸"
@@ -3412,7 +3413,7 @@ const materials: Material[] = [
   {
     "id": "mat-60dd079a",
     "name": "雪鬼獸的拳爪",
-    "rarity": null,
+    "rarity": 2,
     "category": "雪鬼獸",
     "sources": [
       "雪鬼獸"
@@ -3421,7 +3422,7 @@ const materials: Material[] = [
   {
     "id": "mat-2578e59c",
     "name": "雪鬼獸的優質毛",
-    "rarity": null,
+    "rarity": 5,
     "category": "雪鬼獸",
     "sources": [
       "雪鬼獸"
@@ -3430,7 +3431,7 @@ const materials: Material[] = [
   {
     "id": "mat-e58c4a7f",
     "name": "雪鬼獸的臂甲",
-    "rarity": null,
+    "rarity": 4,
     "category": "雪鬼獸",
     "sources": [
       "雪鬼獸"
@@ -3439,7 +3440,7 @@ const materials: Material[] = [
   {
     "id": "mat-902f31d1",
     "name": "電龍的冠甲",
-    "rarity": null,
+    "rarity": 3,
     "category": "電龍",
     "sources": [
       "電龍"
@@ -3448,7 +3449,7 @@ const materials: Material[] = [
   {
     "id": "mat-96f5ef38",
     "name": "電龍的逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "電龍",
     "sources": [
       "電龍"
@@ -3457,7 +3458,7 @@ const materials: Material[] = [
   {
     "id": "mat-ce9c7c00",
     "name": "電龍的帶電膜",
-    "rarity": null,
+    "rarity": 4,
     "category": "電龍",
     "sources": [
       "電龍"
@@ -3466,7 +3467,7 @@ const materials: Material[] = [
   {
     "id": "mat-21c85ea7",
     "name": "電龍的棘殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "電龍",
     "sources": [
       "電龍"
@@ -3475,7 +3476,7 @@ const materials: Material[] = [
   {
     "id": "mat-32737886",
     "name": "電龍的鉗尾",
-    "rarity": null,
+    "rarity": 2,
     "category": "電龍",
     "sources": [
       "電龍"
@@ -3484,7 +3485,7 @@ const materials: Material[] = [
   {
     "id": "mat-b88981e5",
     "name": "電龍的翼爪",
-    "rarity": null,
+    "rarity": 5,
     "category": "電龍",
     "sources": [
       "電龍"
@@ -3493,7 +3494,7 @@ const materials: Material[] = [
   {
     "id": "mat-677fc31c",
     "name": "電龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "電龍",
     "sources": [
       "電龍"
@@ -3502,7 +3503,7 @@ const materials: Material[] = [
   {
     "id": "mat-93884b7a",
     "name": "泥翁龍的毛鰭",
-    "rarity": null,
+    "rarity": 5,
     "category": "泥翁龍",
     "sources": [
       "泥翁龍"
@@ -3511,7 +3512,7 @@ const materials: Material[] = [
   {
     "id": "mat-770fcf70",
     "name": "泥翁龍的爪",
-    "rarity": null,
+    "rarity": 3,
     "category": "泥翁龍",
     "sources": [
       "泥翁龍"
@@ -3520,7 +3521,7 @@ const materials: Material[] = [
   {
     "id": "mat-4afd616c",
     "name": "泥翁龍的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "泥翁龍",
     "sources": [
       "泥翁龍"
@@ -3529,7 +3530,7 @@ const materials: Material[] = [
   {
     "id": "mat-4ba7ede8",
     "name": "泥翁龍的尾巴",
-    "rarity": null,
+    "rarity": 2,
     "category": "泥翁龍",
     "sources": [
       "泥翁龍"
@@ -3538,7 +3539,7 @@ const materials: Material[] = [
   {
     "id": "mat-7fbd39dd",
     "name": "泥翁龍的鬍鬚",
-    "rarity": null,
+    "rarity": 4,
     "category": "泥翁龍",
     "sources": [
       "泥翁龍"
@@ -3547,7 +3548,7 @@ const materials: Material[] = [
   {
     "id": "mat-54a39257",
     "name": "泥翁龍的鱗",
-    "rarity": null,
+    "rarity": 1,
     "category": "泥翁龍",
     "sources": [
       "泥翁龍"
@@ -3556,7 +3557,7 @@ const materials: Material[] = [
   {
     "id": "mat-e8de4be4",
     "name": "千刃龍的刀角",
-    "rarity": null,
+    "rarity": 3,
     "category": "千刃龍",
     "sources": [
       "千刃龍"
@@ -3565,7 +3566,7 @@ const materials: Material[] = [
   {
     "id": "mat-65fabb14",
     "name": "千刃龍的刃鱗",
-    "rarity": null,
+    "rarity": 2,
     "category": "千刃龍",
     "sources": [
       "千刃龍"
@@ -3574,7 +3575,7 @@ const materials: Material[] = [
   {
     "id": "mat-53e228c0",
     "name": "千刃龍的爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "千刃龍",
     "sources": [
       "千刃龍"
@@ -3583,7 +3584,7 @@ const materials: Material[] = [
   {
     "id": "mat-af89ef38",
     "name": "千刃龍的叛逆鱗",
-    "rarity": null,
+    "rarity": 6,
     "category": "千刃龍",
     "sources": [
       "千刃龍"
@@ -3592,7 +3593,7 @@ const materials: Material[] = [
   {
     "id": "mat-bb9207e5",
     "name": "千刃龍的飛刃片",
-    "rarity": null,
+    "rarity": 1,
     "category": "千刃龍",
     "sources": [
       "千刃龍"
@@ -3601,7 +3602,7 @@ const materials: Material[] = [
   {
     "id": "mat-298d1dc1",
     "name": "千刃龍的槍尾",
-    "rarity": null,
+    "rarity": 5,
     "category": "千刃龍",
     "sources": [
       "千刃龍"
@@ -3610,7 +3611,7 @@ const materials: Material[] = [
   {
     "id": "mat-5c49e398",
     "name": "千刃龍的翼爪",
-    "rarity": null,
+    "rarity": 4,
     "category": "千刃龍",
     "sources": [
       "千刃龍"
@@ -3619,7 +3620,7 @@ const materials: Material[] = [
   {
     "id": "mat-1f3d1dda",
     "name": "將軍蟹的爪",
-    "rarity": null,
+    "rarity": 1,
     "category": "將軍蟹",
     "sources": [
       "將軍蟹"
@@ -3628,7 +3629,7 @@ const materials: Material[] = [
   {
     "id": "mat-1aab3fea",
     "name": "將軍蟹的甲殼",
-    "rarity": null,
+    "rarity": 1,
     "category": "將軍蟹",
     "sources": [
       "將軍蟹"
@@ -3637,7 +3638,7 @@ const materials: Material[] = [
   {
     "id": "mat-c6c131e5",
     "name": "將軍蟹的腳",
-    "rarity": null,
+    "rarity": 2,
     "category": "將軍蟹",
     "sources": [
       "將軍蟹"
@@ -3646,7 +3647,7 @@ const materials: Material[] = [
   {
     "id": "mat-2f2890c3",
     "name": "將軍蟹的優質利爪",
-    "rarity": null,
+    "rarity": 5,
     "category": "將軍蟹",
     "sources": [
       "將軍蟹"
@@ -3655,7 +3656,7 @@ const materials: Material[] = [
   {
     "id": "mat-611dac80",
     "name": "將軍蟹的蟹鉗",
-    "rarity": null,
+    "rarity": 4,
     "category": "將軍蟹",
     "sources": [
       "將軍蟹"
@@ -3664,7 +3665,7 @@ const materials: Material[] = [
   {
     "id": "mat-46998169",
     "name": "龍頭殼",
-    "rarity": null,
+    "rarity": 3,
     "category": "將軍蟹",
     "sources": [
       "將軍蟹"
@@ -3673,7 +3674,7 @@ const materials: Material[] = [
   {
     "id": "mat-78d21af7",
     "name": "合金防具券",
-    "rarity": null,
+    "rarity": 2,
     "category": "合金系列",
     "sources": [
       "合金系列"
@@ -3808,7 +3809,7 @@ const materials: Material[] = [
   {
     "id": "mat-262a9888",
     "name": "上龍骨",
-    "rarity": null,
+    "rarity": 3,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3826,7 +3827,7 @@ const materials: Material[] = [
   {
     "id": "mat-c2717571",
     "name": "不死蟲",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3835,7 +3836,7 @@ const materials: Material[] = [
   {
     "id": "mat-07708c3f",
     "name": "火炎草",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3871,7 +3872,7 @@ const materials: Material[] = [
   {
     "id": "mat-d61efbf6",
     "name": "毒菇",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3880,7 +3881,7 @@ const materials: Material[] = [
   {
     "id": "mat-309a97f3",
     "name": "流水草",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3889,7 +3890,7 @@ const materials: Material[] = [
   {
     "id": "mat-46cbf402",
     "name": "眠草",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3898,7 +3899,7 @@ const materials: Material[] = [
   {
     "id": "mat-35b6ab68",
     "name": "屠龍果實",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3907,7 +3908,7 @@ const materials: Material[] = [
   {
     "id": "mat-99cc8b65",
     "name": "麻痺菇",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3916,7 +3917,7 @@ const materials: Material[] = [
   {
     "id": "mat-165dce4d",
     "name": "雷光蟲",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3952,7 +3953,7 @@ const materials: Material[] = [
   {
     "id": "mat-2af556dc",
     "name": "龍骨【大】",
-    "rarity": null,
+    "rarity": 3,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3961,7 +3962,7 @@ const materials: Material[] = [
   {
     "id": "mat-6e559da4",
     "name": "龍骨【小】",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3970,7 +3971,7 @@ const materials: Material[] = [
   {
     "id": "mat-b69bb3f2",
     "name": "龍骨【中】",
-    "rarity": null,
+    "rarity": 2,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -3997,7 +3998,7 @@ const materials: Material[] = [
   {
     "id": "mat-fc0e720f",
     "name": "黏著黑蟻",
-    "rarity": null,
+    "rarity": 3,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -4006,7 +4007,7 @@ const materials: Material[] = [
   {
     "id": "mat-dc0df8fc",
     "name": "爆炸菇",
-    "rarity": null,
+    "rarity": 1,
     "category": "通用素材",
     "sources": [
       "採集／小型魔物"
@@ -14637,10 +14638,10 @@ const equipment: Equipment[] = [
 ];
 
 export const catalog: Catalog = {
-  version: '2026.12.23-self-use-4',
+  version: '2026.12.23-self-use-5',
   updatedAt: '2026-12-23',
   sourceNote:
-    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（2026-12-23 查證），收錄來源全部 70 家族；焰狐龍與碎龍成本轉錄自 mhn.quest 計算器（2026-12-23 查證）。第三方資料無授權聲明，僅供自用。',
+    '逐級成本轉錄自 guide.ludens.com.tw 強化素材計算內嵌資料（2026-12-23 查證），收錄來源全部 70 家族；焰狐龍與碎龍成本、全部素材稀有度轉錄自 mhn.quest 計算器（2026-12-23 查證）。第三方資料無授權聲明，僅供自用。',
   materials: [
     ...materials,
     { id: 'zenny', name: 'ZENNY', rarity: null, category: '通用素材', sources: ['狩獵／任務'] },
