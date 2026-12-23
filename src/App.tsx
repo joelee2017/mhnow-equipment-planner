@@ -45,7 +45,7 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <h1>MHNow 裝備規劃</h1>
-        <p className="subtitle">非官方自用工具 · 階級對階級計算（每階為 Lv1–Lv5 合計）</p>
+        <p className="subtitle">非官方自用工具 · 逐級計算（階級＋Lv1–Lv5）</p>
         <nav className="tabs" aria-label="主要頁面">
           <button type="button" className={page === 'planner' ? 'tab active' : 'tab'} onClick={() => setPage('planner')}>
             裝備規劃
@@ -76,7 +76,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-6</p>
+        <p>App 版本 2026.12.23-7</p>
       </footer>
     </div>
   );
@@ -97,7 +97,9 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
   const [slot, setSlot] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [currentGrade, setCurrentGrade] = useState<number | null>(null);
+  const [currentLevel, setCurrentLevel] = useState<number | null>(null);
   const [targetGrade, setTargetGrade] = useState(10);
+  const [targetLevel, setTargetLevel] = useState(5);
   const [pickerOpen, setPickerOpen] = useState(true);
   const [reqFilter, setReqFilter] = useState<'pending' | 'all' | 'insufficient' | 'unknown' | 'sufficient'>('pending');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -114,15 +116,23 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
   );
   const selected = catalog.equipment.find((e) => e.id === selectedId) ?? null;
 
-  const choose = (eq: Equipment, current: number | null, target: number) => {
+  const choose = (
+    eq: Equipment,
+    current: number | null,
+    curLevel: number | null,
+    target: number,
+    tgtLevel: number,
+  ) => {
     setSelectedId(eq.id);
     setCurrentGrade(current);
+    setCurrentLevel(current === null ? null : (curLevel ?? 5));
     setTargetGrade(target);
+    setTargetLevel(tgtLevel);
     setPickerOpen(false);
     setExpandedId(null);
     setConfirmZero(false);
     pendingScrollRef.current = true;
-    apply(addRecent(data, { equipmentId: eq.id, currentGrade: current, targetGrade: target }));
+    apply(addRecent(data, { equipmentId: eq.id, currentGrade: current, currentLevel: current === null ? null : (curLevel ?? 5), targetGrade: target, targetLevel: tgtLevel }));
     // 已選同一件時 state 可能不變、effect 不觸發，直接捲動確保有回饋
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -139,7 +149,7 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
     if (!pendingScrollRef.current || pickerOpen || !selectedId) return;
     pendingScrollRef.current = false;
     detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [selectedId, pickerOpen, currentGrade, targetGrade]);
+  }, [selectedId, pickerOpen, currentGrade, currentLevel, targetGrade, targetLevel]);
 
   const reopenPicker = () => {
     setPickerOpen(true);
@@ -148,14 +158,42 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
     );
   };
 
-  const changeGrades = (current: number | null, target: number) => {
+  const changeGrades = (
+    current: number | null,
+    curLevel: number | null,
+    target: number,
+    tgtLevel: number,
+  ) => {
     if (!selected) return;
+    // 目標不得低於目前：自動把目標拉到目前位置
+    const pos = (g: number, l: number) => g * 5 + (l - 1);
+    if (current !== null && pos(target, tgtLevel) < pos(current, curLevel ?? 5)) {
+      target = current;
+      tgtLevel = curLevel ?? 5;
+    }
     setCurrentGrade(current);
+    setCurrentLevel(current === null ? null : (curLevel ?? 5));
     setTargetGrade(target);
-    apply(addRecent(data, { equipmentId: selected.id, currentGrade: current, targetGrade: target }));
+    setTargetLevel(tgtLevel);
+    apply(
+      addRecent(data, {
+        equipmentId: selected.id,
+        currentGrade: current,
+        currentLevel: current === null ? null : (curLevel ?? 5),
+        targetGrade: target,
+        targetLevel: tgtLevel,
+      }),
+    );
   };
 
-  const requirement = selected ? getRequirement(catalog, selected, currentGrade, targetGrade) : null;
+  const requirement = selected
+    ? getRequirement(
+        catalog,
+        selected,
+        currentGrade === null ? null : { grade: currentGrade, level: currentLevel ?? 5 },
+        { grade: targetGrade, level: targetLevel },
+      )
+    : null;
   const evaluation = requirement ? evaluateRequirement(requirement, data.inventory) : null;
 
   const rows = evaluation?.rows ?? [];
@@ -189,9 +227,9 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
                   type="button"
                   className={eq.id === selectedId ? 'chip active' : 'chip'}
                   aria-pressed={eq.id === selectedId}
-                  onClick={() => choose(eq, r.currentGrade, r.targetGrade)}
+                  onClick={() => choose(eq, r.currentGrade, r.currentLevel ?? 5, r.targetGrade, r.targetLevel ?? 5)}
                 >
-                  {eq.name}（{r.currentGrade === null ? '未製作' : `G${r.currentGrade}`} → G{r.targetGrade}）
+                  {eq.name}（{r.currentGrade === null ? '未製作' : `G${r.currentGrade} Lv${r.currentLevel ?? 5}`} → G{r.targetGrade} Lv{r.targetLevel ?? 5}）
                 </button>
               );
             })}
@@ -202,7 +240,7 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
       {selected && !pickerOpen ? (
         <div className="selected-summary">
           <span className="selected-summary-name">
-            {selected.name}
+            {selected.name}{' '}
             <span className="equipment-meta">
               {selected.family} · {selected.kind === 'weapon' ? '武器' : '防具'} · {selected.slot}
             </span>
@@ -236,12 +274,12 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
       </div>
 
       <ul className="equipment-list">
-        {filtered.map((eq) => (
+        {filtered.slice(0, 30).map((eq) => (
           <li key={eq.id}>
             <button
               type="button"
               className={eq.id === selectedId ? 'equipment active' : 'equipment'}
-              onClick={() => choose(eq, eq.minGrade === null ? null : null, eq.maxGrade)}
+              onClick={() => choose(eq, null, null, eq.maxGrade, 5)}
             >
               <span className="equipment-name">{eq.name}</span>
               <span className="equipment-meta">
@@ -253,6 +291,9 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
         ))}
         {filtered.length === 0 && <li className="empty">沒有符合的裝備（尚未收錄的裝備不會出現在這裡）</li>}
       </ul>
+      {filtered.length > 30 && (
+        <p className="hint">共 {filtered.length} 件，先顯示前 30 件；用搜尋或篩選縮小範圍。</p>
+      )}
       </div>
       )}
 
@@ -262,43 +303,58 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
           {selected.minGrade !== null ? (
             <>
               <div className="grade-selects">
-                <label>
-                  目前
-                  <select aria-label="目前狀態"
-                    value={currentGrade === null ? 'unmade' : String(currentGrade)}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      const current = v === 'unmade' ? null : Number(v);
-                      changeGrades(current, Math.max(targetGrade, current ?? selected.minGrade!));
-                    }}
-                  >
-                    <option value="unmade">未製作</option>
-                    {gradeOptions.map((g) => (
-                      <option key={g} value={g}>完成 G{g}</option>
-                    ))}
-                  </select>
-                </label>
+                <span className="grade-label">目前</span>
+                <select aria-label="目前階級"
+                  value={currentGrade === null ? 'unmade' : String(currentGrade)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === 'unmade') changeGrades(null, null, targetGrade, targetLevel);
+                    else changeGrades(Number(v), currentLevel ?? 5, targetGrade, targetLevel);
+                  }}
+                >
+                  <option value="unmade">未製作</option>
+                  {gradeOptions.map((g) => (
+                    <option key={g} value={g}>G{g}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="目前等級"
+                  className="level-select"
+                  disabled={currentGrade === null}
+                  value={currentLevel ?? 5}
+                  onChange={(e) => changeGrades(currentGrade, Number(e.target.value), targetGrade, targetLevel)}
+                >
+                  {[1, 2, 3, 4, 5].map((l) => (
+                    <option key={l} value={l}>Lv{l}</option>
+                  ))}
+                </select>
                 <span aria-hidden="true">→</span>
-                <label>
-                  目標
-                  <select
-                    aria-label="目標階級"
-                    value={targetGrade}
-                    onChange={(e) => changeGrades(currentGrade, Number(e.target.value))}
-                  >
-                    {gradeOptions
-                      .filter((g) => currentGrade === null || g >= currentGrade)
-                      .map((g) => (
-                        <option key={g} value={g}>G{g}</option>
-                      ))}
-                  </select>
-                </label>
+                <span className="grade-label">目標</span>
+                <select
+                  aria-label="目標階級"
+                  value={targetGrade}
+                  onChange={(e) => changeGrades(currentGrade, currentLevel, Number(e.target.value), targetLevel)}
+                >
+                  {gradeOptions.map((g) => (
+                    <option key={g} value={g}>G{g}</option>
+                  ))}
+                </select>
+                <select
+                  aria-label="目標等級"
+                  className="level-select"
+                  value={targetLevel}
+                  onChange={(e) => changeGrades(currentGrade, currentLevel, targetGrade, Number(e.target.value))}
+                >
+                  {[1, 2, 3, 4, 5].map((l) => (
+                    <option key={l} value={l}>Lv{l}</option>
+                  ))}
+                </select>
               </div>
               {requirement?.status === 'invalid' && <p className="note-warn">{requirement.reason}</p>}
               {requirement?.status === 'incomplete' && (
                 <p className="note-warn">資料不完整／無法可靠計算，不提供達標判斷。</p>
               )}
-              {evaluation?.verdict === 'zero' && <p className="verdict ok">目前與目標同階，升級需求為 0。</p>}
+              {evaluation?.verdict === 'zero' && <p className="verdict ok">目前與目標相同位置，升級需求為 0。</p>}
               {evaluation && evaluation.rows.length > 0 && (
                 <>
                   <div className={`req-summary verdict-${evaluation.verdict}`} aria-live="polite">
@@ -428,7 +484,8 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
                     </ul>
                   )}
                   <p className="hint req-hint">
-                    階級對階級計算：每階為 Lv1–Lv5 合計{currentGrade === null ? '，最低階含製作素材' : ''}。
+                    逐級計算：需求為目前位置之後到目標位置的每一步成本加總
+                    {currentGrade === null ? '，未製作含製作到最低階 Lv1 的素材' : ''}。
                   </p>
                 </>
               )}

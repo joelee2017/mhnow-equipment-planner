@@ -17,17 +17,17 @@ const bariothArmor = catalog.equipment.find((e) => e.id === 'barioth-armor-0')!;
 const violetHbg = catalog.equipment.find((e) => e.id === 'violet-mizutsune-hbg')!;
 const NOW = '2026-12-23T10:00:00+08:00';
 
-describe('累積需求（階級對階級）', () => {
-  it('未製作 → G4 只算 4 階（含製作）', () => {
-    const req = getRequirement(catalog, bariothHbg, null, 4);
+describe('累積需求（逐級 Lv1–Lv5）', () => {
+  it('未製作 → G4 Lv5 等於舊版 4 階合計（含製作）', () => {
+    const req = getRequirement(catalog, bariothHbg, null, { grade: 4, level: 5 });
     expect(req.status).toBe('ok');
     if (req.status !== 'ok') return;
     expect(req.items).toContainEqual({ materialId: 'barioth-claw', quantity: 10 });
     expect(req.items).toContainEqual({ materialId: 'zenny', quantity: 400 });
   });
 
-  it('已完成 G8 → G10 加總 9、10 兩階', () => {
-    const req = getRequirement(catalog, bariothHbg, 8, 10);
+  it('G8 Lv5 → G10 Lv5 等於舊版 9、10 兩階合計', () => {
+    const req = getRequirement(catalog, bariothHbg, { grade: 8, level: 5 }, { grade: 10, level: 5 });
     expect(req.status).toBe('ok');
     if (req.status !== 'ok') return;
     // 冰牙龍的爪 80 + 120；ZENNY 900 + 1000；龍玉碎片 9 + 12
@@ -37,32 +37,84 @@ describe('累積需求（階級對階級）', () => {
   });
 
   it('防具每部位模板獨立計算', () => {
-    const req = getRequirement(catalog, bariothArmor, 9, 10);
+    const req = getRequirement(catalog, bariothArmor, { grade: 9, level: 5 }, { grade: 10, level: 5 });
     expect(req.status).toBe('ok');
     if (req.status !== 'ok') return;
     expect(req.items).toContainEqual({ materialId: 'barioth-shell', quantity: 210 });
     expect(req.items).toContainEqual({ materialId: 'zenny', quantity: 250000 });
   });
 
-  it('目前與目標同階需求為 0', () => {
-    const req = getRequirement(catalog, bariothHbg, 10, 10);
+  it('目前與目標相同位置需求為 0', () => {
+    const req = getRequirement(catalog, bariothHbg, { grade: 10, level: 5 }, { grade: 10, level: 5 });
     expect(req).toEqual({ status: 'ok', items: [] });
     expect(evaluateRequirement(req, {}).verdict).toBe('zero');
   });
 
-  it('目標低於目前為 invalid', () => {
-    expect(getRequirement(catalog, bariothHbg, 9, 8).status).toBe('invalid');
+  it('目標低於目前為 invalid（跨階與同階 Lv 都算）', () => {
+    expect(getRequirement(catalog, bariothHbg, { grade: 9, level: 1 }, { grade: 8, level: 5 }).status).toBe('invalid');
+    expect(getRequirement(catalog, bariothHbg, { grade: 9, level: 3 }, { grade: 9, level: 2 }).status).toBe('invalid');
+    expect(getRequirement(catalog, bariothHbg, { grade: 9, level: 6 }, { grade: 10, level: 5 }).status).toBe('invalid');
+  });
+
+  it('未製作 → G4 Lv1 只算製作那一步', () => {
+    const req = getRequirement(catalog, bariothHbg, null, { grade: 4, level: 1 });
+    expect(req.status).toBe('ok');
+    if (req.status !== 'ok') return;
+    expect(req.items).toContainEqual({ materialId: 'barioth-claw', quantity: 2 });
+    expect(req.items).toContainEqual({ materialId: 'zenny', quantity: 400 });
+  });
+
+  it('跨階一步：G7 Lv5 → G8 Lv1 只算到達 G8 Lv1 那一步', () => {
+    const req = getRequirement(catalog, bariothHbg, { grade: 7, level: 5 }, { grade: 8, level: 1 });
+    expect(req.status).toBe('ok');
+    if (req.status !== 'ok') return;
+    expect(req.items).toContainEqual({ materialId: 'amber-tusk', quantity: 5 });
+    expect(req.items).toContainEqual({ materialId: 'wyvern-gem-shard', quantity: 2 });
+    expect(req.items).toContainEqual({ materialId: 'zenny', quantity: 800 });
+    expect(req.items.find((i) => i.materialId === 'barioth-claw')).toBeUndefined();
+  });
+
+  it('逐級加總等於舊每階合計（冰牙武器與防具逐階）', () => {
+    // 舊版 catalog 每階 ZENNY 合計（2026-12-23 轉錄）
+    const weaponZenny = [400, 500, 600, 700, 800, 900, 1000];
+    const armorZenny = [3000, 5000, 10000, 20000, 40000, 100000, 250000];
+    for (let g = 4; g <= 10; g++) {
+      const from = g === 4 ? null : { grade: g - 1, level: 5 };
+      const w = getRequirement(catalog, bariothHbg, from, { grade: g, level: 5 });
+      const a = getRequirement(catalog, bariothArmor, from, { grade: g, level: 5 });
+      if (w.status !== 'ok' || a.status !== 'ok') throw new Error('req');
+      expect(w.items.find((i) => i.materialId === 'zenny')?.quantity).toBe(weaponZenny[g - 4]);
+      expect(a.items.find((i) => i.materialId === 'zenny')?.quantity).toBe(armorZenny[g - 4]);
+    }
+    // 素材抽查：冰牙武器 G6 合計爪 45、防具 G8 合計甲殼 70
+    const w6 = getRequirement(catalog, bariothHbg, { grade: 5, level: 5 }, { grade: 6, level: 5 });
+    const a8 = getRequirement(catalog, bariothArmor, { grade: 7, level: 5 }, { grade: 8, level: 5 });
+    if (w6.status !== 'ok' || a8.status !== 'ok') throw new Error('req');
+    expect(w6.items).toContainEqual({ materialId: 'barioth-claw', quantity: 45 });
+    expect(a8.items).toContainEqual({ materialId: 'barioth-shell', quantity: 70 });
+  });
+
+  it('新家族可計算：鋼龍武器（G6 起）與蠻顎龍防具', () => {
+    const kushala = catalog.equipment.find((e) => e.family === '鋼龍' && e.kind === 'weapon')!;
+    expect(kushala.minGrade).toBe(6);
+    const req = getRequirement(catalog, kushala, null, { grade: 10, level: 5 });
+    expect(req.status).toBe('ok');
+    const anjanathArmor = catalog.equipment.find((e) => e.family === '蠻顎龍' && e.kind === 'armor')!;
+    expect(getRequirement(catalog, anjanathArmor, null, { grade: 10, level: 5 }).status).toBe('ok');
+    // 碎龍成本未齊不可計算
+    const brachy = catalog.equipment.find((e) => e.family === '碎龍')!;
+    expect(getRequirement(catalog, brachy, null, { grade: 10, level: 5 }).status).toBe('incomplete');
   });
 
   it('焰狐龍資料未齊不可計算、不給達標', () => {
-    const req = getRequirement(catalog, violetHbg, null, 10);
+    const req = getRequirement(catalog, violetHbg, null, { grade: 10, level: 5 });
     expect(req.status).toBe('incomplete');
     expect(evaluateRequirement(req, {}).verdict).toBe('incomplete');
   });
 });
 
 describe('缺口與達標判斷', () => {
-  const req = getRequirement(catalog, bariothHbg, 9, 10); // 只需 10 階
+  const req = getRequirement(catalog, bariothHbg, { grade: 9, level: 5 }, { grade: 10, level: 5 }); // 只需 10 階
 
   it('首次使用：全部未設定 → 待確認、不給確定結論', () => {
     const { rows, verdict } = evaluateRequirement(req, {});
@@ -97,7 +149,7 @@ describe('庫存：未設定 ≠ 0、子更新母', () => {
     const data = setInventoryQuantity(emptyUserData(NOW), 'barioth-claw', 5, NOW);
     expect(data.inventory['barioth-claw']).toEqual({ quantity: 5, updatedAt: NOW });
     // 另一件裝備的計算也讀到 5
-    const req = getRequirement(catalog, bariothHbg, 9, 10);
+    const req = getRequirement(catalog, bariothHbg, { grade: 9, level: 5 }, { grade: 10, level: 5 });
     const row = evaluateRequirement(req, data.inventory).rows.find((r) => r.materialId === 'barioth-claw');
     expect(row?.owned).toBe(5);
   });
@@ -134,14 +186,14 @@ describe('近期瀏覽', () => {
   it('同裝備不重複、更新條件並移至最前；最多 10 件', () => {
     let data = emptyUserData(NOW);
     for (let i = 0; i < 12; i++) {
-      data = addRecent(data, { equipmentId: `eq-${i}`, currentGrade: null, targetGrade: 10 }, NOW);
+      data = addRecent(data, { equipmentId: `eq-${i}`, currentGrade: null, currentLevel: null, targetGrade: 10, targetLevel: 5 }, NOW);
     }
     expect(data.recentEquipment).toHaveLength(10);
     expect(data.recentEquipment[0].equipmentId).toBe('eq-11');
 
-    data = addRecent(data, { equipmentId: 'eq-5', currentGrade: 8, targetGrade: 9 }, NOW);
+    data = addRecent(data, { equipmentId: 'eq-5', currentGrade: 8, currentLevel: 3, targetGrade: 9, targetLevel: 2 }, NOW);
     expect(data.recentEquipment).toHaveLength(10);
-    expect(data.recentEquipment[0]).toMatchObject({ equipmentId: 'eq-5', currentGrade: 8, targetGrade: 9 });
+    expect(data.recentEquipment[0]).toMatchObject({ equipmentId: 'eq-5', currentGrade: 8, currentLevel: 3, targetGrade: 9, targetLevel: 2 });
     expect(data.recentEquipment.filter((r) => r.equipmentId === 'eq-5')).toHaveLength(1);
   });
 });
@@ -170,6 +222,30 @@ describe('匯入安全', () => {
       validateImport({ ...valid, inventory: { x: { quantity: 1.5, updatedAt: NOW } } }).ok,
     ).toBe(false);
     expect(validateImport(null).ok).toBe(false);
+  });
+
+  it('舊版備份（recent 無 Lv 欄位）相容：目前與目標都視為 Lv5', () => {
+    const old = {
+      ...valid,
+      recentEquipment: [
+        { equipmentId: 'barioth-weapon-12', currentGrade: 8, targetGrade: 10, viewedAt: NOW },
+        { equipmentId: 'barioth-armor-0', currentGrade: null, targetGrade: 9, viewedAt: NOW },
+      ],
+    };
+    const result = validateImport(old);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.recentEquipment[0]).toMatchObject({ currentLevel: 5, targetLevel: 5 });
+    expect(result.data.recentEquipment[1]).toMatchObject({ currentLevel: null, targetLevel: 5 });
+    // Lv 超出 1–5 拒絕
+    expect(
+      validateImport({
+        ...valid,
+        recentEquipment: [
+          { equipmentId: 'x', currentGrade: 8, currentLevel: 6, targetGrade: 10, targetLevel: 5, viewedAt: NOW },
+        ],
+      }).ok,
+    ).toBe(false);
   });
 
   it('localStorage 損壞資料還原為空資料不丟例外', () => {

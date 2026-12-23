@@ -9,21 +9,28 @@ export interface Material {
   sources: string[];
 }
 
-export interface GradeCost {
-  grade: number;
-  /** 該階 Lv1–Lv5 合計（含升階）；最低階包含製作 */
+export interface StepCost {
+  /** 到達該狀態（階級+Lv）的成本；steps[0] 為製作到最低階 Lv1 */
   cost: { materialId: string; quantity: number }[];
   zenny: number;
 }
 
-/** 成本模板：魔物家族 × 裝備類別（武器／防具每部位） */
+/** 成本模板：魔物家族 × 裝備類別（武器／防具每部位），逐級 Lv1–Lv5 */
 export interface CostTemplate {
   id: string;
   family: string;
   kind: 'weapon' | 'armor';
-  grades: GradeCost[];
+  /** 起始階級；steps 長度 = (11 - minGrade) × 5，依序為到達各階 Lv1–Lv5 的成本 */
+  minGrade: number;
+  steps: StepCost[];
   source: string;
   verifiedAt: string;
+}
+
+/** 裝備狀態位置：階級 + 階內等級 Lv1–Lv5 */
+export interface GradeLevel {
+  grade: number;
+  level: number;
 }
 
 export interface Equipment {
@@ -56,9 +63,13 @@ export interface InventoryEntry {
 
 export interface RecentEntry {
   equipmentId: string;
-  /** null = 未製作；數字 = 已完成階級 */
+  /** null = 未製作；數字 = 目前階級 */
   currentGrade: number | null;
+  /** 目前階內等級 Lv1–Lv5；未製作時為 null。舊資料無此欄位時視為 Lv5（舊版「已完成該階」） */
+  currentLevel: number | null;
   targetGrade: number;
+  /** 目標階內等級 Lv1–Lv5。舊資料無此欄位時視為 Lv5（舊版「升滿該階」） */
+  targetLevel: number;
   viewedAt: string;
 }
 

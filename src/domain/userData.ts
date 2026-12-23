@@ -86,6 +86,8 @@ export function validateImport(raw: unknown): ImportResult {
     inventory[id] = { quantity: entry.quantity, updatedAt: entry.updatedAt };
   }
   if (!Array.isArray(raw.recentEquipment)) return { ok: false, reason: 'recentEquipment 格式錯誤' };
+  const isLevel = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 5;
   const recent: RecentEntry[] = [];
   for (const r of raw.recentEquipment) {
     if (
@@ -93,14 +95,21 @@ export function validateImport(raw: unknown): ImportResult {
       typeof r.equipmentId !== 'string' ||
       !(r.currentGrade === null || isNonNegativeSafeInt(r.currentGrade)) ||
       !isNonNegativeSafeInt(r.targetGrade) ||
+      // Lv 欄位為逐級版新增；舊資料沒有，視為 Lv5（舊版目前=已完成該階、目標=升滿該階）
+      !(r.currentLevel === undefined || r.currentLevel === null || isLevel(r.currentLevel)) ||
+      !(r.targetLevel === undefined || isLevel(r.targetLevel)) ||
       !isValidDateString(r.viewedAt)
     ) {
       return { ok: false, reason: '近期瀏覽紀錄格式錯誤' };
     }
+    const currentGrade = r.currentGrade as number | null;
     recent.push({
       equipmentId: r.equipmentId,
-      currentGrade: r.currentGrade as number | null,
+      currentGrade,
+      currentLevel:
+        currentGrade === null ? null : isLevel(r.currentLevel) ? r.currentLevel : 5,
       targetGrade: r.targetGrade,
+      targetLevel: isLevel(r.targetLevel) ? r.targetLevel : 5,
       viewedAt: r.viewedAt,
     });
   }

@@ -1,4 +1,4 @@
-import type { Catalog, Equipment, InventoryEntry } from './types';
+import type { Catalog, Equipment, GradeLevel, InventoryEntry } from './types';
 
 export const ZENNY_ID = 'zenny';
 
@@ -8,38 +8,44 @@ export type RequirementResult =
   | { status: 'invalid'; reason: string };
 
 /**
- * 階級對階級累積需求。
- * currentGrade: null = 未製作（從最低階含製作算起）；數字 = 已完成該階。
- * 需求 = (currentGrade, targetGrade] 各階成本加總；相同階級需求為 0。
+ * 逐級（階級+Lv）累積需求。
+ * current: null = 未製作（從 steps[0] 製作到最低階 Lv1 算起）；
+ * 位置 pos = (grade - minGrade) × 5 + (level - 1)，steps[pos] 為到達該狀態的成本，
+ * 需求 = 目前位置之後到目標位置的 steps 加總；相同位置需求為 0。
  */
 export function getRequirement(
   catalog: Catalog,
   equipment: Equipment,
-  currentGrade: number | null,
-  targetGrade: number,
+  current: GradeLevel | null,
+  target: GradeLevel,
 ): RequirementResult {
   if (!equipment.templateId || equipment.minGrade === null) {
     return { status: 'incomplete', reason: '資料未齊，無法可靠計算' };
   }
   const template = catalog.templates.find((t) => t.id === equipment.templateId);
   if (!template) return { status: 'incomplete', reason: '成本模板缺失，無法可靠計算' };
-  if (!Number.isInteger(targetGrade) || targetGrade < equipment.minGrade || targetGrade > equipment.maxGrade) {
-    return { status: 'invalid', reason: '目標階級超出可用範圍' };
+  const isValidPos = (p: GradeLevel) =>
+    Number.isInteger(p.grade) &&
+    p.grade >= equipment.minGrade! &&
+    p.grade <= equipment.maxGrade &&
+    Number.isInteger(p.level) &&
+    p.level >= 1 &&
+    p.level <= 5;
+  if (!isValidPos(target)) return { status: 'invalid', reason: '目標階級／等級超出可用範圍' };
+  if (current !== null && !isValidPos(current)) {
+    return { status: 'invalid', reason: '目前階級／等級超出可用範圍' };
   }
-  if (currentGrade !== null) {
-    if (!Number.isInteger(currentGrade) || currentGrade < equipment.minGrade || currentGrade > equipment.maxGrade) {
-      return { status: 'invalid', reason: '目前階級超出可用範圍' };
-    }
-    if (targetGrade < currentGrade) return { status: 'invalid', reason: '目標階級不得低於目前階級' };
-    if (targetGrade === currentGrade) return { status: 'ok', items: [] };
-  }
-  const from = currentGrade === null ? equipment.minGrade : currentGrade + 1;
+  const pos = (p: GradeLevel) => (p.grade - equipment.minGrade!) * 5 + (p.level - 1);
+  const targetPos = pos(target);
+  const currentPos = current === null ? -1 : pos(current);
+  if (targetPos < currentPos) return { status: 'invalid', reason: '目標不得低於目前狀態' };
+  if (targetPos === currentPos) return { status: 'ok', items: [] };
   const totals = new Map<string, number>();
-  for (let g = from; g <= targetGrade; g++) {
-    const gradeCost = template.grades.find((gc) => gc.grade === g);
-    if (!gradeCost) return { status: 'incomplete', reason: `${g} 階成本資料缺失，無法可靠計算` };
-    for (const c of gradeCost.cost) totals.set(c.materialId, (totals.get(c.materialId) ?? 0) + c.quantity);
-    if (gradeCost.zenny > 0) totals.set(ZENNY_ID, (totals.get(ZENNY_ID) ?? 0) + gradeCost.zenny);
+  for (let k = currentPos + 1; k <= targetPos; k++) {
+    const step = template.steps[k];
+    if (!step) return { status: 'incomplete', reason: '逐級成本資料缺失，無法可靠計算' };
+    for (const c of step.cost) totals.set(c.materialId, (totals.get(c.materialId) ?? 0) + c.quantity);
+    if (step.zenny > 0) totals.set(ZENNY_ID, (totals.get(ZENNY_ID) ?? 0) + step.zenny);
   }
   // ZENNY 排最後，其餘依 catalog 素材順序
   const order = new Map(catalog.materials.map((m, i) => [m.id, i]));
