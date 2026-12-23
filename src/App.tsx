@@ -76,7 +76,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-7</p>
+        <p>App 版本 2026.12.23-8</p>
       </footer>
     </div>
   );
@@ -251,7 +251,7 @@ function PlannerPage({ data, apply, commitQuantity, clearQuantity }: PageProps) 
         </div>
       ) : (
       <div ref={pickerRef} className="equipment-picker">
-      <div className="filters">
+      <div className="filters picker-filters">
         <input
           type="search"
           placeholder="搜尋裝備／魔物／種類"
