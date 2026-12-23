@@ -73,7 +73,7 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
   padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
   min-height: 44px;
 }
-.filters button, .expand-controls button, .settings-actions button {
+.filters button, .settings-actions button {
   padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px;
   background: var(--surface); cursor: pointer; min-height: 44px;
 }
@@ -219,26 +219,64 @@ h2 { font-size: 1.1rem; margin: 20px 0 8px; }
 }
 .qty-feedback { flex-basis: 100%; font-size: 0.82rem; color: var(--ok); }
 
-.expand-controls { display: flex; gap: 8px; margin-bottom: 10px; }
-.material-group { margin-bottom: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+/* 素材倉庫頁：控制區兩行、分組條一行看最後更新、兩欄小磚 */
+.inv-categories { margin: 6px 0 0; }
+.inv-categories .chip { min-height: 40px; }
+.inv-filters { flex-wrap: nowrap; gap: 6px; margin: 6px 0 8px; }
+.inv-filters input[type="search"] { flex: 1.4 1 0; }
+.inv-filters select { flex: 1 1 0; }
+.inv-filters input, .inv-filters select {
+  min-height: 40px; padding: 6px 8px; font-size: 0.88rem; border-radius: 9px;
+}
+.inv-filters .inv-tool-btn {
+  flex: none; min-width: 44px; min-height: 40px; padding: 4px 8px; font-size: 0.85rem;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface);
+  color: var(--ink); cursor: pointer; white-space: nowrap;
+}
+.material-group {
+  margin-bottom: 6px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
 .group-header {
-  width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px;
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 6px 10px;
   background: none; border: none; cursor: pointer; font-weight: 700; text-align: left;
+  font-size: 0.92rem; white-space: nowrap;
 }
-.group-count { color: var(--muted); font-weight: 400; font-size: 0.85rem; flex: 1; }
-.material-list { list-style: none; margin: 0; padding: 0; }
-.material-row {
-  display: flex; align-items: center; gap: 8px 10px; padding: 10px 14px;
-  border-top: 1px solid var(--border); flex-wrap: wrap;
+.group-name { flex: none; }
+.group-count {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  color: var(--muted); font-weight: 400; font-size: 0.8rem;
 }
-.material-row .qty { flex: 1 1 100%; }
-.material-icon {
-  width: 36px; height: 36px; border-radius: 10px; flex: none;
-  display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 700;
+.group-updated {
+  flex: none; color: var(--muted); font-weight: 400; font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
 }
-.material-info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
-.material-name { overflow-wrap: anywhere; }
-.material-meta { color: var(--muted); font-size: 0.82rem; }
+.inv-list {
+  list-style: none; margin: 0; padding: 6px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  border-top: 1px solid var(--border);
+}
+.inv-tile {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+  padding: 2px 7px 4px; min-width: 0;
+}
+.inv-tile.expanded { grid-column: 1 / -1; }
+.inv-name-btn {
+  display: flex; align-items: center; gap: 2px; width: 100%;
+  min-height: 28px; padding: 1px 0 0; border: none; background: none; cursor: pointer;
+  text-align: left; color: var(--ink);
+}
+.inv-name {
+  flex: 1; min-width: 0; font-weight: 600; font-size: 0.86rem; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.inv-line { display: flex; align-items: center; gap: 4px; }
+.inv-rarity {
+  flex: 1; min-width: 0; color: var(--muted); font-size: 0.78rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.inv-line .qty-compact .qty-input { height: 36px; }
 
 .settings-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .import-confirm { border: 1px dashed var(--gold); border-radius: 12px; padding: 12px; margin-top: 12px; }

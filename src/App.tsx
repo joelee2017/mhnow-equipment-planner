@@ -4,6 +4,7 @@ import { evaluateRequirement, getRequirement, ZENNY_ID } from './domain/calc';
 import {
   addRecent,
   clearInventoryEntry,
+  groupInventoryStats,
   parseImportText,
   registerMissingAsZero,
   setInventoryQuantity,
@@ -20,6 +21,15 @@ const categories = [...new Set(catalog.materials.map((m) => m.category))];
 
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+/** 分組條用：MM/DD HH:mm */
+const fmtGroupTime = (iso: string) => {
+  const d = new Date(iso);
+  return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+/** 展開明細用：YYYY/MM/DD HH:mm */
+const fmtFullTime = (iso: string) => `${new Date(iso).getFullYear()}/${fmtGroupTime(iso)}`;
 
 type Page = 'planner' | 'inventory';
 type SortMode = 'default' | 'rarity-asc' | 'rarity-desc' | 'qty-asc' | 'qty-desc' | 'unregistered-first';
@@ -76,7 +86,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-8</p>
+        <p>App 版本 2026.12.23-9</p>
       </footer>
     </div>
   );
@@ -506,6 +516,7 @@ function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortMode>('default');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [expandedTileId, setExpandedTileId] = useState<string | null>(null);
 
   const visible = useMemo(() => {
     const list = catalog.materials.filter(
@@ -543,7 +554,7 @@ function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 
 
   return (
     <section aria-label="素材倉庫">
-      <div className="chip-row" role="group" aria-label="素材分類">
+      <div className="chip-row chip-scroll inv-categories" role="group" aria-label="素材分類">
         <button type="button" className={!category ? 'chip active' : 'chip'} onClick={() => setCategory('')}>
           全部
         </button>
@@ -560,7 +571,7 @@ function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 
         ))}
       </div>
 
-      <div className="filters">
+      <div className="filters inv-filters">
         <input
           type="search"
           placeholder="搜尋素材名稱"
@@ -577,62 +588,117 @@ function InventoryPage({ data, commitQuantity, clearQuantity }: Omit<PageProps, 
           <option value="qty-desc">持有量多→少</option>
         </select>
         {(search || category) && (
-          <button type="button" onClick={() => { setSearch(''); setCategory(''); }}>
-            清除搜尋／篩選
+          <button
+            type="button"
+            className="inv-tool-btn"
+            aria-label="清除搜尋／篩選"
+            title="清除搜尋／篩選"
+            onClick={() => { setSearch(''); setCategory(''); }}
+          >
+            ✕
           </button>
         )}
-      </div>
-
-      <div className="expand-controls">
-        <button type="button" onClick={() => setExpanded(Object.fromEntries(categories.map((c) => [c, true])))}>
-          全部展開
+        <button
+          type="button"
+          className="inv-tool-btn"
+          aria-label="全部展開"
+          title="全部展開"
+          onClick={() => setExpanded(Object.fromEntries(categories.map((c) => [c, true])))}
+        >
+          全展
         </button>
-        <button type="button" onClick={() => setExpanded(Object.fromEntries(categories.map((c) => [c, false])))}>
-          全部收合
+        <button
+          type="button"
+          className="inv-tool-btn"
+          aria-label="全部收合"
+          title="全部收合"
+          onClick={() => setExpanded(Object.fromEntries(categories.map((c) => [c, false])))}
+        >
+          全收
         </button>
       </div>
 
       {groups.length === 0 && <p className="empty">沒有符合的素材</p>}
-      {groups.map(({ cat, items }) => (
-        <div key={cat} className="material-group">
-          <button
-            type="button"
-            className="group-header"
-            aria-expanded={isExpanded(cat)}
-            onClick={() => setExpanded({ ...expanded, [cat]: !isExpanded(cat) })}
-          >
-            <span>{cat}</span>
-            <span className="group-count">{items.length} 種</span>
-            <span aria-hidden="true">{isExpanded(cat) ? '▾' : '▸'}</span>
-          </button>
-          {isExpanded(cat) && (
-            <ul className="material-list">
-              {items.map((m) => {
-                const entry = data.inventory[m.id];
-                return (
-                  <li key={m.id} className="material-row">
-                    <span className="material-icon" aria-hidden="true">{m.name.slice(0, 1)}</span>
-                    <span className="material-info">
-                      <span className="material-name">{m.name}</span>
-                      <span className="material-meta">
-                        {m.rarity === null ? '稀有度未知' : `R${m.rarity}`}
-                        {entry ? ` · 更新於 ${fmtTime(entry.updatedAt)}` : ' · 未設定'}
-                      </span>
-                    </span>
-                    <QuantityInput
-                      label={m.name}
-                      value={entry?.quantity}
-                      onCommit={(q) => commitQuantity(m.id, q)}
-                      onClear={() => clearQuantity(m.id)}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      ))}
-      <p className="hint">「未設定」代表尚未登記，與「0（已確認沒有）」不同；計算缺口時未設定會顯示待確認。</p>
+      {groups.map(({ cat, items }) => {
+        // 分組條統計以該組全部素材為準（不受搜尋篩選影響），一眼看出哪組資料舊了
+        const stats = groupInventoryStats(
+          catalog.materials.filter((m) => m.category === cat).map((m) => m.id),
+          data.inventory,
+        );
+        return (
+          <div key={cat} className="material-group">
+            <button
+              type="button"
+              className="group-header"
+              aria-expanded={isExpanded(cat)}
+              aria-label={`${cat}，已登記 ${stats.registered}/${stats.total} 種，${
+                stats.lastUpdatedAt ? `最後更新 ${fmtFullTime(stats.lastUpdatedAt)}` : '未登記'
+              }，${isExpanded(cat) ? '收合' : '展開'}`}
+              onClick={() => setExpanded({ ...expanded, [cat]: !isExpanded(cat) })}
+            >
+              <span className="group-name">{cat}</span>
+              <span className="group-count">已登記 {stats.registered}/{stats.total} 種</span>
+              <span className="group-updated">
+                {stats.lastUpdatedAt ? `更新 ${fmtGroupTime(stats.lastUpdatedAt)}` : '未登記'}
+              </span>
+              <span aria-hidden="true">{isExpanded(cat) ? '▾' : '▸'}</span>
+            </button>
+            {isExpanded(cat) && (
+              <ul className="inv-list">
+                {items.map((m) => {
+                  const entry = data.inventory[m.id];
+                  const tileExpanded = expandedTileId === m.id;
+                  return (
+                    <li key={m.id} className={tileExpanded ? 'inv-tile expanded' : 'inv-tile'}>
+                      <button
+                        type="button"
+                        className="inv-name-btn"
+                        aria-expanded={tileExpanded}
+                        aria-label={`${m.name}，${entry ? `持有 ${entry.quantity}` : '未登記'}，${
+                          tileExpanded ? '收合' : '展開'
+                        }明細與快速增減`}
+                        title={m.name}
+                        onClick={() => setExpandedTileId(tileExpanded ? null : m.id)}
+                      >
+                        <span className="inv-name">{m.name}</span>
+                        <span className="req-chevron" aria-hidden="true">{tileExpanded ? '▾' : '▸'}</span>
+                      </button>
+                      <div className="inv-line">
+                        <span className="inv-rarity">{m.rarity === null ? '稀有度未知' : `R${m.rarity}`}</span>
+                        <QuantityInput
+                          compact
+                          placeholder="未登記"
+                          label={m.name}
+                          value={entry?.quantity}
+                          onCommit={(q) => commitQuantity(m.id, q)}
+                          onClear={() => clearQuantity(m.id)}
+                        />
+                      </div>
+                      {tileExpanded && (
+                        <div className="req-edit">
+                          <span className="req-edit-detail">
+                            {m.name} · {m.rarity === null ? '稀有度未知' : `R${m.rarity}`} ·{' '}
+                            {entry ? `最後更新 ${fmtFullTime(entry.updatedAt)}` : '未登記'}
+                          </span>
+                          <span className="req-edit-label">持有量</span>
+                          <QuantityInput
+                            placeholder="未登記"
+                            label={m.name}
+                            value={entry?.quantity}
+                            onCommit={(q) => commitQuantity(m.id, q)}
+                            onClear={() => clearQuantity(m.id)}
+                          />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+      <p className="hint">「未登記」代表尚未登記，與「0（已確認沒有）」不同；計算缺口時未登記會顯示待確認。</p>
     </section>
   );
 }

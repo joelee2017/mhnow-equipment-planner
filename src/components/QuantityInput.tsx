@@ -10,13 +10,15 @@ interface Props {
   onClear: () => boolean;
   /** 緊湊模式：只顯示輸入框（規劃頁一行列用），± 與清除在展開區 */
   compact?: boolean;
+  /** 未登記時輸入框佔位文字 */
+  placeholder?: string;
 }
 
 /**
  * 數量編輯：覆蓋值輸入（停止輸入 500ms 或失焦提交）＋快速增減。
  * 空白不變成 0；清除紀錄是獨立操作。儲存成功才顯示勾勾。
  */
-export function QuantityInput({ label, value, onCommit, onClear, compact = false }: Props) {
+export function QuantityInput({ label, value, onCommit, onClear, compact = false, placeholder = '未設定' }: Props) {
   const [text, setText] = useState(value === undefined ? '' : String(value));
   const [state, setState] = useState<'idle' | 'saved' | 'error' | 'invalid'>('idle');
   const timer = useRef<number | undefined>(undefined);
@@ -65,7 +67,7 @@ export function QuantityInput({ label, value, onCommit, onClear, compact = false
         inputMode="numeric"
         pattern="[0-9]*"
         aria-label={`${label} 持有量`}
-        placeholder="未設定"
+        placeholder={placeholder}
         value={text}
         onFocus={() => {
           focused.current = true;

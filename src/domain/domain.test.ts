@@ -5,6 +5,7 @@ import { emptyUserData } from './types';
 import {
   addRecent,
   clearInventoryEntry,
+  groupInventoryStats,
   parseImportText,
   registerMissingAsZero,
   restoreUserData,
@@ -169,6 +170,21 @@ describe('庫存：未設定 ≠ 0、子更新母', () => {
     expect(data.inventory['zenny'].quantity).toBe(0);
     // 全部已登記時不產生新資料
     expect(registerMissingAsZero(data, ['barioth-claw'], NOW)).toBe(data);
+  });
+
+  it('分組統計：已登記種數（含 0）與最後更新時間取最大值', () => {
+    const ids = ['barioth-claw', 'barioth-tail', 'barioth-spike'];
+    expect(groupInventoryStats(ids, {})).toEqual({ registered: 0, total: 3, lastUpdatedAt: null });
+
+    let data = setInventoryQuantity(emptyUserData(NOW), 'barioth-claw', 0, '2026-12-20T09:00:00+08:00');
+    data = setInventoryQuantity(data, 'barioth-tail', 5, '2026-12-23T11:53:00+08:00');
+    expect(groupInventoryStats(ids, data.inventory)).toEqual({
+      registered: 2,
+      total: 3,
+      lastUpdatedAt: '2026-12-23T11:53:00+08:00',
+    });
+    // 組外素材不計入
+    expect(groupInventoryStats(['barioth-spike'], data.inventory).registered).toBe(0);
   });
 
   it('輸入解析：空白不是 0、負數與小數不接受', () => {

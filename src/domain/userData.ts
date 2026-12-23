@@ -44,6 +44,32 @@ export function registerMissingAsZero(
   return { ...data, inventory, lastModifiedAt: now };
 }
 
+export interface GroupInventoryStats {
+  /** 已登記（有 inventory entry，含 0）種數 */
+  registered: number;
+  total: number;
+  /** 該組素材 updatedAt 最大值（ISO）；無任何登記為 null */
+  lastUpdatedAt: string | null;
+}
+
+/** 分組統計：已登記種數與最後更新時間（倉庫頁分組條顯示用） */
+export function groupInventoryStats(
+  materialIds: string[],
+  inventory: UserData['inventory'],
+): GroupInventoryStats {
+  let registered = 0;
+  let lastUpdatedAt: string | null = null;
+  for (const id of materialIds) {
+    const entry = inventory[id];
+    if (!entry) continue;
+    registered += 1;
+    if (lastUpdatedAt === null || Date.parse(entry.updatedAt) > Date.parse(lastUpdatedAt)) {
+      lastUpdatedAt = entry.updatedAt;
+    }
+  }
+  return { registered, total: materialIds.length, lastUpdatedAt };
+}
+
 /** 清除紀錄 → 回到未設定（不是 0） */
 export function clearInventoryEntry(
   data: UserData,
