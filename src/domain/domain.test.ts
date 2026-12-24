@@ -5,13 +5,16 @@ import {
   assessPlan,
   collectPlanUpdateEntries,
   createRarityComparator,
+  estimateHunts,
+  type HuntingGroup,
   evaluateRequirement,
   getRequirement,
   parseQuantityInput,
   sortUpdateEntriesByRarity,
   staleInventoryEntries,
 } from './calc';
-import { emptyUserData, type PlanItem } from './types';
+import { emptyUserData, type Plan, type PlanItem } from './types';
+import { decodeSharedPlan, encodeSharedPlan, uniquePlanName } from './share';
 import {
   addInventoryQuantity,
   addRecent,
@@ -795,5 +798,63 @@ describe('可製作評估＋狩獵建議', () => {
     expect(a.items[0].equipmentId).toBe(readyItem.equipmentId);
     expect(a.items[0].status).toBe('ready');
     expect(a.items[1].status).toBe('far');
+  });
+});
+
+describe('狩獵數預估', () => {
+  const r6 = catalog.materials.find((m) => m.rarity === 6 && m.category !== '通用素材')!;
+  const r1 = catalog.materials.find((m) => m.category === r6.category && m.rarity === 1)!;
+  const group: HuntingGroup = {
+    category: r6.category, isGeneric: false,
+    shortages: [
+      { materialId: r1.id, shortage: 25 },
+      { materialId: r6.id, shortage: 8 },
+    ],
+    shortageKinds: 2, totalShortage: 33,
+  };
+  it('區間與瓶頸：R6 缺 8 決定隻數，給區間不給單一數字', () => {
+    const est = estimateHunts(catalog, group, 'normal')!;
+    // R6 期望 8/0.08=100 隻；區間 ceil(100/1.4)=72 ~ ceil(100/0.65)=154
+    expect(est).toEqual({ low: 72, high: 154, bottleneckMaterialId: r6.id });
+    expect(est.low).toBeLessThan(est.high);
+  });
+  it('三檔倍率：積極比保守少、一般居中', () => {
+    const c = estimateHunts(catalog, group, 'conservative')!;
+    const n = estimateHunts(catalog, group, 'normal')!;
+    const a = estimateHunts(catalog, group, 'aggressive')!;
+    expect(a.high).toBeLessThan(n.high);
+    expect(n.high).toBeLessThan(c.high);
+  });
+  it('通用素材不估', () => {
+    expect(estimateHunts(catalog, { ...group, isGeneric: true })).toBeNull();
+  });
+});
+
+describe('計畫分享編解碼', () => {
+  const eq = catalog.equipment[0];
+  const plan: Plan = {
+    id: 'p1', name: '焰狐計畫', family: '焰狐龍',
+    items: [{ equipmentId: eq.id, currentGrade: null, currentLevel: null, targetGrade: 10, targetLevel: 5 }],
+    createdAt: NOW, updatedAt: NOW,
+  };
+  it('往返一致且不含庫存', () => {
+    const hash = encodeSharedPlan(plan);
+    expect(hash.startsWith('#plan=')).toBe(true);
+    const decoded = decodeSharedPlan(hash, catalog)!;
+    expect(decoded.name).toBe('焰狐計畫');
+    expect(decoded.items).toEqual(plan.items);
+    expect(decoded.unknownEquipmentIds).toEqual([]);
+  });
+  it('未知裝備 id 容錯略過並回報；壞格式回 null', () => {
+    const bad: Plan = { ...plan, items: [...plan.items, { equipmentId: 'no-such-eq', currentGrade: null, currentLevel: null, targetGrade: 10, targetLevel: 5 }] };
+    const decoded = decodeSharedPlan(encodeSharedPlan(bad), catalog)!;
+    expect(decoded.items).toHaveLength(1);
+    expect(decoded.unknownEquipmentIds).toEqual(['no-such-eq']);
+    expect(decodeSharedPlan('#plan=!!!', catalog)).toBeNull();
+    expect(decodeSharedPlan('#other', catalog)).toBeNull();
+  });
+  it('同名避讓', () => {
+    expect(uniquePlanName('A', [])).toBe('A');
+    expect(uniquePlanName('A', ['A', 'A（2）'])).toBe('A（3）');
   });
 });

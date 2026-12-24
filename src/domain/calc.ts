@@ -458,3 +458,55 @@ export function assessPlan(
     allReady: materialRows.length > 0 && unknownKinds === 0 && shortageKinds === 0,
   };
 }
+
+/* ---------------- 狩獵數預估 ---------------- */
+/**
+ * 掉落數據查證（2026-12-24）：mhn.quest data chunk 有 drop-rate 表
+ * （依星級 1–9 的報酬稀有度機率，如 8 星 R1 67.8%…R6 1.2%），
+ * 但沒有「每種素材每隻期望量」、部位破壞與數量倍率數據；
+ * ludens 亦無掉落表。故採經驗區間模型：假設每隻狩獵對「某一種」
+ * 素材的期望取得量依稀有度如下（一般檔），區間以期望量 ×1.4（順）
+ * 與 ×0.65（不順）換算，絕不呈現單一精確隻數。假設必須明示於 UI。
+ */
+export const EXPECTED_PER_HUNT: Record<number, number> = {
+  1: 2.5, 2: 1.2, 3: 0.6, 4: 0.35, 5: 0.18, 6: 0.08,
+};
+export type HuntEstimateMode = 'conservative' | 'normal' | 'aggressive';
+export const HUNT_MODE_MULTIPLIER: Record<HuntEstimateMode, number> = {
+  conservative: 0.7, // 少破壞部位、無獎勵加成
+  normal: 1,
+  aggressive: 1.6, // 積極破壞部位＋獎勵加成
+};
+
+export interface HuntEstimate {
+  /** 預估狩獵數區間 [低, 高]，皆為整數隻 */
+  low: number;
+  high: number;
+  /** 瓶頸素材 id（期望隻數最高者，決定區間） */
+  bottleneckMaterialId: string;
+}
+
+/** 依缺口估狩獵數區間；通用素材與無稀有度者不估。無可估缺口回 null */
+export function estimateHunts(
+  catalog: Catalog,
+  group: HuntingGroup,
+  mode: HuntEstimateMode = 'normal',
+): HuntEstimate | null {
+  if (group.isGeneric) return null;
+  const rarityById = new Map(catalog.materials.map((m) => [m.id, m.rarity]));
+  const mult = HUNT_MODE_MULTIPLIER[mode];
+  let bottleneck: string | null = null;
+  let maxExpected = 0;
+  for (const s of group.shortages) {
+    const rarity = rarityById.get(s.materialId);
+    if (!rarity || !EXPECTED_PER_HUNT[rarity]) continue;
+    const expected = s.shortage / (EXPECTED_PER_HUNT[rarity] * mult);
+    if (expected > maxExpected) { maxExpected = expected; bottleneck = s.materialId; }
+  }
+  if (!bottleneck) return null;
+  return {
+    low: Math.max(1, Math.ceil(maxExpected / 1.4)),
+    high: Math.max(1, Math.ceil(maxExpected / 0.65)),
+    bottleneckMaterialId: bottleneck,
+  };
+}

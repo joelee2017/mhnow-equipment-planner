@@ -3,6 +3,9 @@ import { catalog } from './data/catalog';
 import {
   aggregateRequirements,
   assessPlan,
+  estimateHunts,
+  EXPECTED_PER_HUNT,
+  type HuntEstimateMode,
   collectPlanUpdateEntries,
   createRarityComparator,
   evaluateRequirement,
@@ -34,6 +37,7 @@ import {
 } from './domain/userData';
 import type { Equipment, Plan, PlanItem, RecentEntry, UserData } from './domain/types';
 import { loadUserData, saveUserData } from './storage';
+import { decodeSharedPlan, encodeSharedPlan, uniquePlanName, type DecodedSharedPlan } from './domain/share';
 import { QuantityInput } from './components/QuantityInput';
 
 const materialById = new Map(catalog.materials.map((m) => [m.id, m]));
@@ -103,6 +107,9 @@ export default function App() {
   const [page, setPage] = useState<Page>('planner');
   const [data, setData] = useState<UserData>(() => loadUserData());
   const [saveError, setSaveError] = useState(false);
+  const [sharedPlan, setSharedPlan] = useState<DecodedSharedPlan | null>(() =>
+    typeof window !== 'undefined' ? decodeSharedPlan(window.location.hash, catalog) : null,
+  );
 
   /** 套用新資料並持久化；回傳是否儲存成功 */
   const apply = (next: UserData): boolean => {
@@ -140,6 +147,26 @@ export default function App() {
       </header>
 
       <main>
+        {sharedPlan && (
+          <SharedPlanPreview
+            shared={sharedPlan}
+            onCopy={() => {
+              const name = uniquePlanName(sharedPlan.name, data.plans.map((p) => p.name));
+              const created = createPlan(data, { name, family: sharedPlan.family });
+              let next = created.data;
+              for (const item of sharedPlan.items) next = upsertPlanItem(next, created.plan.id, item).data;
+              if (apply(next)) {
+                setSharedPlan(null);
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+                setPage('plans');
+              }
+            }}
+            onDismiss={() => {
+              setSharedPlan(null);
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }}
+          />
+        )}
         {page === 'planner' && (
           <PlannerPage data={data} apply={apply} commitQuantity={commitQuantity} clearQuantity={clearQuantity} />
         )}
@@ -158,7 +185,8 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.24-1</p>
+        <p>App 版本 2026.12.24-2</p>
+        <ReportProblem />
       </footer>
     </div>
   );
@@ -1401,8 +1429,12 @@ function PlanAssessmentBlock({ assessment }: { assessment: PlanAssessment }) {
   );
 }
 
-/** 狩獵建議：缺口依來源家族分組排名，只給缺口量與集中度，不估掉率 */
+/** 狩獵建議：缺口依來源家族分組排名＋狩獵數預估區間（經驗模型，假設明示） */
 function HuntingAdvice({ assessment }: { assessment: PlanAssessment }) {
+  const [mode, setMode] = useState<HuntEstimateMode>('normal');
+  const modeLabel: Record<HuntEstimateMode, string> = {
+    conservative: '保守', normal: '一般', aggressive: '積極（破壞部位＋獎勵）',
+  };
   return (
     <div className="hunting-advice" aria-label="狩獵建議">
       <h3 className="plan-aggregate-title">狩獵建議（下一步刷什麼）</h3>
@@ -1417,12 +1449,25 @@ function HuntingAdvice({ assessment }: { assessment: PlanAssessment }) {
       ) : (
         <>
           <p className="assessment-note">
-            依缺口集中度排序（缺的種類與數量越多排越前），沒有掉率數據、不估還要刷幾隻。
+            依缺口集中度排序，狩獵數為經驗預估區間（非官方掉率）：假設每隻期望取得
+            R1 約 {EXPECTED_PER_HUNT[1]}、R2 約 {EXPECTED_PER_HUNT[2]}、R3 約 {EXPECTED_PER_HUNT[3]}、
+            R4 約 {EXPECTED_PER_HUNT[4]}、R5 約 {EXPECTED_PER_HUNT[5]}、R6 約 {EXPECTED_PER_HUNT[6]} 個（單一種素材），
+            實際受星級、部位破壞與運氣影響。通用素材不估狩獵數。
             {assessment.unknownKinds > 0 &&
-              `另有 ${assessment.unknownKinds} 種未登記，登記後排序可能改變。`}
+              `另有 ${assessment.unknownKinds} 種未登記未納入預估，登記後可能改變。`}
           </p>
+          <div className="chip-row" role="group" aria-label="預估模式">
+            {(Object.keys(modeLabel) as HuntEstimateMode[]).map((m) => (
+              <button key={m} type="button" className={mode === m ? 'chip active' : 'chip'}
+                aria-pressed={mode === m} onClick={() => setMode(m)}>
+                {modeLabel[m]}
+              </button>
+            ))}
+          </div>
           <ol className="hunting-list">
-            {assessment.hunting.map((group) => (
+            {assessment.hunting.map((group) => {
+              const est = estimateHunts(catalog, group, mode);
+              return (
               <li key={group.category} className="hunting-group">
                 <div className="hunting-head">
                   <span className="hunting-name">
@@ -1430,6 +1475,7 @@ function HuntingAdvice({ assessment }: { assessment: PlanAssessment }) {
                   </span>
                   <span className="equipment-meta">
                     缺 {group.shortageKinds} 種 · 共 {group.totalShortage.toLocaleString()}
+                    {est && ` · 預估約 ${est.low.toLocaleString()}–${est.high.toLocaleString()} 隻`}
                   </span>
                 </div>
                 <p className="hunting-shortages">
@@ -1438,11 +1484,13 @@ function HuntingAdvice({ assessment }: { assessment: PlanAssessment }) {
                       <RarityBadge rarity={materialById.get(s.materialId)?.rarity} />
                       {materialById.get(s.materialId)?.name ?? s.materialId} 缺{' '}
                       {s.shortage.toLocaleString()}
+                      {est?.bottleneckMaterialId === s.materialId && '（瓶頸）'}
                     </span>
                   ))}
                 </p>
               </li>
-            ))}
+              );
+            })}
           </ol>
         </>
       )}
@@ -1558,6 +1606,7 @@ function PlanDetail({
                 刪除
               </button>
             )}
+            <SharePlanButton plan={plan} />
           </>
         )}
       </div>
@@ -1987,5 +2036,107 @@ function SettingsSection({ data, apply }: { data: UserData; apply: (next: UserDa
       )}
       {message && <p aria-live="polite">{message}</p>}
     </section>
+  );
+}
+
+/** 計畫分享：內容編碼進 URL hash，不經伺服器、不含庫存數量 */
+function SharePlanButton({ plan }: { plan: Plan }) {
+  const [msg, setMsg] = useState('');
+  const shareUrl = () => `${window.location.origin}${window.location.pathname}${encodeSharedPlan(plan)}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl());
+      setMsg('分享連結已複製（不含你的庫存數量）');
+    } catch {
+      setMsg('複製失敗，請手動複製網址列連結');
+    }
+  };
+  const share = async () => {
+    try {
+      await navigator.share({ title: `MHNow 計畫：${plan.name}`, url: shareUrl() });
+    } catch { /* 使用者取消 */ }
+  };
+  return (
+    <span className="share-plan">
+      <button type="button" className="zero-btn" onClick={copy}>複製分享連結</button>
+      {typeof navigator !== 'undefined' && 'share' in navigator && (
+        <button type="button" className="zero-btn" onClick={share}>分享</button>
+      )}
+      {msg && <span className="equipment-meta" aria-live="polite">{msg}</span>}
+    </span>
+  );
+}
+
+/** 開啟分享連結的預覽：顯示裝備與總需求，一鍵複製為我的計畫 */
+function SharedPlanPreview({ shared, onCopy, onDismiss }: {
+  shared: DecodedSharedPlan; onCopy: () => void; onDismiss: () => void;
+}) {
+  const aggregate = aggregateRequirements(catalog, shared.items);
+  const gradeLabel = (g: number | null, l: number | null) =>
+    g === null ? '未製作' : `G${g} Lv${l ?? 5}`;
+  return (
+    <section className="shared-preview" aria-label="分享計畫預覽">
+      <h2>分享計畫：{shared.name}</h2>
+      <p className="assessment-note">
+        {shared.family ? `${shared.family} · ` : ''}{shared.items.length} 件裝備（不含分享者的庫存數量）
+        {shared.unknownEquipmentIds.length > 0 &&
+          `；有 ${shared.unknownEquipmentIds.length} 件裝備在此版本資料中不存在，已略過`}
+      </p>
+      <ul className="shared-items">
+        {shared.items.map((item) => (
+          <li key={item.equipmentId}>
+            {equipmentById.get(item.equipmentId)?.name ?? item.equipmentId}
+            <span className="equipment-meta">
+              {' '}{gradeLabel(item.currentGrade, item.currentLevel)} → G{item.targetGrade} Lv{item.targetLevel}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="hunting-shortages">
+        {aggregate.items.map((r) => (
+          <span key={r.materialId} className="hunting-chip">
+            <RarityBadge rarity={materialById.get(r.materialId)?.rarity} />
+            {materialById.get(r.materialId)?.name ?? r.materialId} 共 {r.quantity.toLocaleString()}
+          </span>
+        ))}
+      </p>
+      <div className="settings-actions">
+        <button type="button" className="zero-btn confirm" onClick={onCopy}>複製為我的計畫</button>
+        <button type="button" className="zero-btn" onClick={onDismiss}>關閉</button>
+      </div>
+    </section>
+  );
+}
+
+/** 錯誤回報：GitHub Issue 預填連結或複製回報文字，不自動送出任何資料 */
+function ReportProblem() {
+  const [msg, setMsg] = useState('');
+  const reportText = [
+    '【MHNow 裝備規劃問題回報】',
+    'App 版本：2026.12.24-2',
+    `資料版本：${catalog.version}（${catalog.updatedAt}）`,
+    '問題類型：（數據錯誤／功能異常／建議）',
+    '發生頁面：',
+    '問題描述：',
+    '預期結果：',
+  ].join('\n');
+  const issueUrl =
+    'https://github.com/joelee2017/mhnow-equipment-planner/issues/new' +
+    `?title=${encodeURIComponent('[回報] ')}&body=${encodeURIComponent(reportText)}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(reportText);
+      setMsg('回報文字已複製，可貼到社群');
+    } catch {
+      setMsg('複製失敗');
+    }
+  };
+  return (
+    <p className="report-problem">
+      <a href={issueUrl} target="_blank" rel="noreferrer">回報問題（GitHub Issue）</a>
+      {' · '}
+      <button type="button" className="link-btn" onClick={copy}>複製回報文字</button>
+      {msg && <span aria-live="polite"> {msg}</span>}
+    </p>
   );
 }
