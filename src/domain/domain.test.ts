@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog } from '../data/catalog';
 import {
   aggregateRequirements,
+  assessPlan,
   collectPlanUpdateEntries,
   createRarityComparator,
   evaluateRequirement,
@@ -661,5 +662,138 @@ describe('計畫驅動更新清單與快速增減', () => {
     const five = setInventoryQuantity(empty, 'iron-ore', 5, NOW);
     expect(addInventoryQuantity(five, 'iron-ore', -50, NOW).inventory['iron-ore'].quantity).toBe(0);
     expect(() => addInventoryQuantity(empty, 'iron-ore', 1.5, NOW)).toThrow();
+  });
+});
+
+describe('可製作評估＋狩獵建議', () => {
+  const item = (equipmentId: string, targetGrade = 10): PlanItem => ({
+    equipmentId,
+    currentGrade: null,
+    currentLevel: null,
+    targetGrade,
+    targetLevel: 5,
+  });
+  /** 依彙總需求全額登記庫存（可選倍率與排除素材） */
+  const fullInventory = (items: PlanItem[], factor = 1, exclude: string[] = []) => {
+    const agg = aggregateRequirements(catalog, items);
+    const inventory: Record<string, { quantity: number; updatedAt: string }> = {};
+    for (const r of agg.items) {
+      if (exclude.includes(r.materialId)) continue;
+      inventory[r.materialId] = { quantity: Math.floor(r.quantity * factor), updatedAt: NOW };
+    }
+    return inventory;
+  };
+
+  it('素材全足夠：覆蓋率 100%、逐件可製作、allReady、狩獵無缺口', () => {
+    const items = [item(bariothHbg.id), item(bariothArmor.id)];
+    const a = assessPlan(catalog, items, fullInventory(items));
+    expect(a.coverage).toBe(1);
+    expect(a.unknownKinds).toBe(0);
+    expect(a.allReady).toBe(true);
+    expect(a.items.every((i) => i.status === 'ready')).toBe(true);
+    expect(a.hunting).toEqual([]);
+    expect(a.contentionMaterialIds).toEqual([]);
+    expect(a.zenny.shortage).toBe(0);
+  });
+
+  it('ZENNY 不計入覆蓋率與可製作判定，另列缺口', () => {
+    const items = [item(bariothHbg.id)];
+    const inventory = fullInventory(items, 1, ['zenny']);
+    inventory['zenny'] = { quantity: 0, updatedAt: NOW };
+    const a = assessPlan(catalog, items, inventory);
+    expect(a.coverage).toBe(1);
+    expect(a.items[0].status).toBe('ready');
+    expect(a.zenny.required).toBeGreaterThan(0);
+    expect(a.zenny.shortage).toBe(a.zenny.required);
+  });
+
+  it('未登記：狀態待確認、覆蓋率僅依已登記者、unknownKinds 明示', () => {
+    const items = [item(bariothHbg.id)];
+    const agg = aggregateRequirements(catalog, items);
+    const materialIds = agg.items.filter((r) => r.materialId !== 'zenny').map((r) => r.materialId);
+    const inventory = fullInventory(items, 1, materialIds.slice(0, 2));
+    const a = assessPlan(catalog, items, inventory);
+    expect(a.unknownKinds).toBe(2);
+    expect(a.items[0].status).toBe('unknown');
+    expect(a.items[0].unknownKinds).toBe(2);
+    expect(a.coverage).toBe(1); // 已登記部分全覆蓋，但 unknownKinds 標示不可當整體
+    expect(a.allReady).toBe(false);
+    // 全未登記時覆蓋率為 null，不給假百分比
+    const none = assessPlan(catalog, items, {});
+    expect(none.coverage).toBeNull();
+    expect(none.items[0].status).toBe('unknown');
+  });
+
+  it('差一點門檻：缺 ≤3 種且覆蓋 ≥80% 為 near，覆蓋太低為 far', () => {
+    const items = [item(bariothHbg.id)];
+    // 只少登記一種素材的一小部分 → near
+    const inventory = fullInventory(items);
+    const agg = aggregateRequirements(catalog, items);
+    const biggest = agg.items
+      .filter((r) => r.materialId !== 'zenny')
+      .sort((x, y) => y.quantity - x.quantity)[0];
+    inventory[biggest.materialId] = { quantity: biggest.quantity - 1, updatedAt: NOW };
+    const near = assessPlan(catalog, items, inventory);
+    expect(near.items[0].status).toBe('near');
+    expect(near.items[0].shortageKinds).toBe(1);
+    // 全部只登記 10% → far
+    const far = assessPlan(catalog, items, fullInventory(items, 0.1));
+    expect(far.items[0].status).toBe('far');
+    expect(far.coverage).toBeLessThan(0.8);
+  });
+
+  it('競合提醒：兩件單獨可製作但合計搶素材時標示', () => {
+    const items = [item(bariothHbg.id), item(bariothArmor.id)];
+    // 庫存只夠其中較大的一件（逐件看都夠、合計不夠）
+    const single = [item(bariothArmor.id)];
+    const inventory = fullInventory(single);
+    // 補齊武器獨有素材到武器需求量，讓武器單獨也夠
+    const weaponAgg = aggregateRequirements(catalog, [item(bariothHbg.id)]);
+    for (const r of weaponAgg.items) {
+      // 每種素材取兩件需求的較大值：逐件看都夠、合計不夠
+      const current = inventory[r.materialId]?.quantity ?? 0;
+      inventory[r.materialId] = { quantity: Math.max(current, r.quantity), updatedAt: NOW };
+    }
+    const a = assessPlan(catalog, items, inventory);
+    expect(a.items.every((i) => i.status === 'ready')).toBe(true);
+    expect(a.contentionMaterialIds.length).toBeGreaterThan(0);
+    expect(a.allReady).toBe(false);
+  });
+
+  it('狩獵建議：依來源家族分組、缺口種類多者排前、通用素材最後、組內 R1→R6', () => {
+    const items = [item(bariothHbg.id), item(violetHbg.id)];
+    const a = assessPlan(catalog, items, fullInventory(items, 0));
+    expect(a.hunting.length).toBeGreaterThanOrEqual(3);
+    const generic = a.hunting[a.hunting.length - 1];
+    expect(generic.isGeneric).toBe(true);
+    expect(generic.category).toBe('通用素材');
+    const monsters = a.hunting.filter((g) => !g.isGeneric);
+    const kinds = monsters.map((g) => g.shortageKinds);
+    expect(kinds).toEqual([...kinds].sort((x, y) => y - x));
+    const rarityOf = new Map(catalog.materials.map((m) => [m.id, m.rarity ?? 99]));
+    for (const g of a.hunting) {
+      const rarities = g.shortages.map((s) => rarityOf.get(s.materialId)!);
+      expect(rarities).toEqual([...rarities].sort((x, y) => x - y));
+      expect(g.totalShortage).toBe(g.shortages.reduce((s, x) => s + x.shortage, 0));
+    }
+    // 未登記者不進狩獵缺口（不知道缺多少）
+    const unknown = assessPlan(catalog, items, {});
+    expect(unknown.hunting).toEqual([]);
+    expect(unknown.unknownKinds).toBeGreaterThan(0);
+  });
+
+  it('逐件排序：可製作排前、還差很多排後', () => {
+    const readyItem = item(bariothHbg.id, 5);
+    const farItem = item(violetHbg.id);
+    const inventory = fullInventory([readyItem]);
+    // 焰狐素材全登記 0 → far（與冰牙共用通用素材已足夠，但焰狐專屬全缺）
+    const violetAgg = aggregateRequirements(catalog, [farItem]);
+    for (const r of violetAgg.items) {
+      if (!inventory[r.materialId]) inventory[r.materialId] = { quantity: 0, updatedAt: NOW };
+    }
+    const a = assessPlan(catalog, [farItem, readyItem], inventory);
+    expect(a.items[0].equipmentId).toBe(readyItem.equipmentId);
+    expect(a.items[0].status).toBe('ready');
+    expect(a.items[1].status).toBe('far');
   });
 });

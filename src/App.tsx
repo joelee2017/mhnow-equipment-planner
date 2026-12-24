@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { catalog } from './data/catalog';
 import {
   aggregateRequirements,
+  assessPlan,
   collectPlanUpdateEntries,
   createRarityComparator,
   evaluateRequirement,
@@ -10,6 +11,8 @@ import {
   sortUpdateEntriesByRarity,
   staleInventoryEntries,
   ZENNY_ID,
+  type PlanAssessment,
+  type PlanItemStatus,
   type PlanUpdateEntry,
   type RequirementRow,
   type Verdict,
@@ -155,7 +158,7 @@ export default function App() {
           {catalog.sourceNote}
         </p>
         <p>庫存以你登記的資料為準，不會自動同步遊戲內數量；清除站點資料或換裝置前請先匯出 JSON。</p>
-        <p>App 版本 2026.12.23-17</p>
+        <p>App 版本 2026.12.24-1</p>
       </footer>
     </div>
   );
@@ -1331,6 +1334,122 @@ function PlansPage({ data, apply, commitQuantity, clearQuantity }: PageProps) {
   );
 }
 
+const ITEM_STATUS_LABEL: Record<PlanItemStatus, string> = {
+  ready: '素材可製作',
+  done: '已達目標',
+  near: '差一點',
+  far: '還差很多',
+  unknown: '待確認',
+  incomplete: '資料未齊',
+};
+
+/** 可製作評估（計畫詳情頂部）：覆蓋率、逐件狀態統計、競合提醒、ZENNY 另列 */
+function PlanAssessmentBlock({ assessment }: { assessment: PlanAssessment }) {
+  const count = (s: PlanItemStatus) => assessment.items.filter((i) => i.status === s).length;
+  const ready = count('ready') + count('done');
+  const pct = assessment.coverage === null ? null : Math.round(assessment.coverage * 100);
+  return (
+    <div className="plan-assessment" aria-label="可製作評估">
+      <div className="assessment-head">
+        <span className="assessment-title">可製作評估</span>
+        {pct !== null ? (
+          <span className="assessment-pct">
+            {assessment.unknownKinds > 0 ? '已登記素材覆蓋 ' : '素材覆蓋 '}
+            {pct}%
+          </span>
+        ) : (
+          <span className="assessment-pct">素材覆蓋待確認</span>
+        )}
+      </div>
+      {pct !== null && (
+        <div className="coverage-bar" role="img" aria-label={`素材覆蓋率 ${pct}%`}>
+          <div className="coverage-fill" style={{ width: `${pct}%` }} />
+        </div>
+      )}
+      <p className="assessment-counts">
+        {ready > 0 && <span className="status ok">可製作 {ready} 件</span>}
+        {count('near') > 0 && <span className="status near">差一點 {count('near')} 件</span>}
+        {count('far') > 0 && <span className="status lack">還差很多 {count('far')} 件</span>}
+        {count('unknown') > 0 && <span className="status unknown">待確認 {count('unknown')} 件</span>}
+        {count('incomplete') > 0 && <span className="status unknown">資料未齊 {count('incomplete')} 件</span>}
+      </p>
+      {assessment.unknownKinds > 0 && (
+        <p className="assessment-note">
+          有 {assessment.unknownKinds} 種素材未登記數量，覆蓋率僅依已登記者計算；先按「更新數量」登記，評估才準。
+        </p>
+      )}
+      {assessment.contentionMaterialIds.length > 0 && (
+        <p className="assessment-note warn">
+          注意：多件單獨看都可製作，但合計會搶同一批素材（
+          {assessment.contentionMaterialIds
+            .map((id) => materialById.get(id)?.name ?? id)
+            .join('、')}
+          ），不能同時全部製作，請挑先做的。
+        </p>
+      )}
+      <p className="assessment-note">
+        覆蓋率＝已登記素材持有量（上限計到需求）加總 ÷ 需求加總，ZENNY 不計入；
+        「差一點」＝缺 ≤3 種且單件覆蓋 ≥80%。ZENNY 需要 {assessment.zenny.required.toLocaleString()}
+        {assessment.zenny.owned === undefined
+          ? '（未登記）'
+          : `，持有 ${assessment.zenny.owned.toLocaleString()}${
+              assessment.zenny.shortage ? `，缺 ${assessment.zenny.shortage.toLocaleString()}` : '，足夠'
+            }`}
+        。
+      </p>
+    </div>
+  );
+}
+
+/** 狩獵建議：缺口依來源家族分組排名，只給缺口量與集中度，不估掉率 */
+function HuntingAdvice({ assessment }: { assessment: PlanAssessment }) {
+  return (
+    <div className="hunting-advice" aria-label="狩獵建議">
+      <h3 className="plan-aggregate-title">狩獵建議（下一步刷什麼）</h3>
+      {assessment.allReady ? (
+        <p className="verdict ok">素材齊全，這組計畫可以全部製作了。</p>
+      ) : assessment.hunting.length === 0 ? (
+        <p className="assessment-note">
+          {assessment.unknownKinds > 0
+            ? `尚有 ${assessment.unknownKinds} 種素材未登記，先登記數量才能判斷缺口與狩獵目標。`
+            : '目前沒有素材缺口。'}
+        </p>
+      ) : (
+        <>
+          <p className="assessment-note">
+            依缺口集中度排序（缺的種類與數量越多排越前），沒有掉率數據、不估還要刷幾隻。
+            {assessment.unknownKinds > 0 &&
+              `另有 ${assessment.unknownKinds} 種未登記，登記後排序可能改變。`}
+          </p>
+          <ol className="hunting-list">
+            {assessment.hunting.map((group) => (
+              <li key={group.category} className="hunting-group">
+                <div className="hunting-head">
+                  <span className="hunting-name">
+                    {group.isGeneric ? '通用素材（採集／精鍊等）' : group.category}
+                  </span>
+                  <span className="equipment-meta">
+                    缺 {group.shortageKinds} 種 · 共 {group.totalShortage.toLocaleString()}
+                  </span>
+                </div>
+                <p className="hunting-shortages">
+                  {group.shortages.map((s) => (
+                    <span key={s.materialId} className="hunting-chip">
+                      <RarityBadge rarity={materialById.get(s.materialId)?.rarity} />
+                      {materialById.get(s.materialId)?.name ?? s.materialId} 缺{' '}
+                      {s.shortage.toLocaleString()}
+                    </span>
+                  ))}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}
+
 function PlanDetail({
   plan,
   data,
@@ -1348,6 +1467,13 @@ function PlanDetail({
   const [notice, setNotice] = useState('');
 
   const { aggregate, evaluation } = planSummary(plan, data.inventory);
+  const assessment = assessPlan(catalog, plan.items, data.inventory);
+  const statusByEquipment = new Map(assessment.items.map((a) => [a.equipmentId, a]));
+  // 裝備清單依評估排序：可製作排前（同狀態覆蓋率高者前）
+  const sortedPlanItems = [...plan.items].sort((a, b) => {
+    const order = new Map(assessment.items.map((x, i) => [x.equipmentId, i]));
+    return (order.get(a.equipmentId) ?? 999) - (order.get(b.equipmentId) ?? 999);
+  });
 
   const addEquipment = (eq: Equipment) => {
     const { data: next, replaced } = upsertPlanItem(data, plan.id, {
@@ -1436,9 +1562,11 @@ function PlanDetail({
         )}
       </div>
 
+      {plan.items.length > 0 && <PlanAssessmentBlock assessment={assessment} />}
+
       {plan.items.length > 0 && (
         <ul className="plan-items">
-          {plan.items.map((item) => {
+          {sortedPlanItems.map((item) => {
             const eq = equipmentById.get(item.equipmentId);
             if (!eq) {
               return (
@@ -1467,6 +1595,17 @@ function PlanDetail({
                       {eq.family} · {kindLabel(eq.kind)} · {eq.slot}
                     </span>
                   </span>
+                  {statusByEquipment.get(item.equipmentId) && (
+                    <span
+                      className={`item-status status-${statusByEquipment.get(item.equipmentId)!.status}`}
+                    >
+                      {ITEM_STATUS_LABEL[statusByEquipment.get(item.equipmentId)!.status]}
+                      {statusByEquipment.get(item.equipmentId)!.status === 'near' &&
+                        `（缺 ${statusByEquipment.get(item.equipmentId)!.shortageKinds} 種）`}
+                      {statusByEquipment.get(item.equipmentId)!.status === 'unknown' &&
+                        `（${statusByEquipment.get(item.equipmentId)!.unknownKinds} 種未登記）`}
+                    </span>
+                  )}
                   <button
                     type="button"
                     className="zero-btn"
@@ -1551,6 +1690,7 @@ function PlanDetail({
               hint="點素材磚展開可看各裝備需求明細；持有量編輯會同步共用倉庫。"
             />
           )}
+          <HuntingAdvice assessment={assessment} />
         </div>
       )}
     </section>

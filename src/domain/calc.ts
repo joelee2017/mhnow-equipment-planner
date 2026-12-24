@@ -261,3 +261,200 @@ export function staleInventoryEntries(
     .map((id) => toUpdateEntry(id, null, inventory));
   return sortUpdateEntries(catalog, entries).slice(0, limit);
 }
+
+/* ---------------- 可製作評估＋狩獵建議 ---------------- */
+
+/** 「差一點」門檻：缺的素材種類 ≤ 3 且單件素材覆蓋率 ≥ 80%（UI 必須明示） */
+export const NEAR_MAX_SHORTAGE_KINDS = 3;
+export const NEAR_MIN_COVERAGE = 0.8;
+
+export type PlanItemStatus = 'ready' | 'done' | 'near' | 'far' | 'unknown' | 'incomplete';
+
+export interface PlanItemAssessment {
+  equipmentId: string;
+  status: PlanItemStatus;
+  /** 單件素材覆蓋率 0–1（僅依已登記者計算）；無已登記素材或需求為 0 時為 null */
+  coverage: number | null;
+  /** 已登記但不足的素材種類數 */
+  shortageKinds: number;
+  /** 未登記的素材種類數 */
+  unknownKinds: number;
+}
+
+export interface HuntingGroup {
+  /** 來源家族（素材 category）；通用素材為「通用素材」 */
+  category: string;
+  isGeneric: boolean;
+  /** 缺口素材（R1→R6 排序） */
+  shortages: { materialId: string; shortage: number }[];
+  shortageKinds: number;
+  totalShortage: number;
+}
+
+export interface PlanAssessment {
+  /**
+   * 素材覆蓋率 0–1：Σ min(持有, 需求) / Σ 需求，僅計已登記素材、ZENNY 不計入。
+   * 有未登記者時這只是「已登記部分」的覆蓋率，呼叫端必須標示待確認種類數，
+   * 不可當作整體完成度。無已登記素材或需求為 0 時為 null。
+   */
+  coverage: number | null;
+  unknownKinds: number;
+  shortageKinds: number;
+  /** ZENNY 另列（不計入覆蓋率與可製作判定） */
+  zenny: { required: number; owned: number | undefined; shortage: number | null };
+  /** 逐件狀態（單獨看該件 vs 共用庫存），已排序：可製作/已達目標 → 差一點 → 待確認 → 還差很多 → 資料未齊 */
+  items: PlanItemAssessment[];
+  /**
+   * 競合提醒：多件「單獨看可製作」合計需求超過庫存的素材 id 清單。
+   * 非空表示不能同時全做，UI 必須提醒，不要誤導。
+   */
+  contentionMaterialIds: string[];
+  /** 狩獵建議：缺口依來源家族分組，魔物組依缺口種類→總缺口量排名，通用素材組排最後 */
+  hunting: HuntingGroup[];
+  /** 素材全部足夠且無未登記（可全部製作） */
+  allReady: boolean;
+}
+
+const GENERIC_CATEGORY = '通用素材';
+
+/** 覆蓋率：僅已登記素材列，Σ min(持有,需求)/Σ需求；無已登記列回 null */
+function coverageOf(rows: RequirementRow[]): number | null {
+  const registered = rows.filter((r) => r.owned !== undefined);
+  const required = registered.reduce((s, r) => s + r.required, 0);
+  if (required === 0) return null;
+  const covered = registered.reduce((s, r) => s + Math.min(r.owned!, r.required), 0);
+  return covered / required;
+}
+
+const STATUS_ORDER: Record<PlanItemStatus, number> = {
+  ready: 0,
+  done: 0,
+  near: 1,
+  unknown: 2,
+  far: 3,
+  incomplete: 4,
+};
+
+/**
+ * 計畫可製作評估＋狩獵建議。
+ * 可製作判定以素材為準（ZENNY 另列不擋判定，UI 明示）。
+ * 逐件狀態是「單獨看」；多件合計超過庫存時以 contentionMaterialIds 提醒。
+ * 狩獵建議只依缺口集中度排序，沒有掉率數據、不估「還要刷幾隻」。
+ */
+export function assessPlan(
+  catalog: Catalog,
+  items: PlanItem[],
+  inventory: Record<string, InventoryEntry>,
+): PlanAssessment {
+  const aggregate = aggregateRequirements(catalog, items);
+  const evaluation = evaluateRequirement({ status: 'ok', items: aggregate.items }, inventory);
+  const materialRows = evaluation.rows.filter((r) => r.materialId !== ZENNY_ID);
+  const zennyRow = evaluation.rows.find((r) => r.materialId === ZENNY_ID);
+
+  // 逐件評估（單獨看）
+  const itemAssessments: PlanItemAssessment[] = items.map((item) => {
+    const equipment = catalog.equipment.find((e) => e.id === item.equipmentId);
+    if (!equipment) {
+      return { equipmentId: item.equipmentId, status: 'incomplete', coverage: null, shortageKinds: 0, unknownKinds: 0 };
+    }
+    const req = getRequirement(
+      catalog,
+      equipment,
+      item.currentGrade === null ? null : { grade: item.currentGrade, level: item.currentLevel ?? 5 },
+      { grade: item.targetGrade, level: item.targetLevel },
+    );
+    if (req.status !== 'ok') {
+      return { equipmentId: item.equipmentId, status: 'incomplete', coverage: null, shortageKinds: 0, unknownKinds: 0 };
+    }
+    const rows = evaluateRequirement(req, inventory).rows.filter((r) => r.materialId !== ZENNY_ID);
+    if (rows.length === 0) {
+      return { equipmentId: item.equipmentId, status: 'done', coverage: null, shortageKinds: 0, unknownKinds: 0 };
+    }
+    const shortageKinds = rows.filter((r) => r.status === 'insufficient').length;
+    const unknownKinds = rows.filter((r) => r.status === 'unknown').length;
+    const coverage = coverageOf(rows);
+    let status: PlanItemStatus;
+    if (unknownKinds > 0) status = 'unknown';
+    else if (shortageKinds === 0) status = 'ready';
+    else if (
+      shortageKinds <= NEAR_MAX_SHORTAGE_KINDS &&
+      coverage !== null &&
+      coverage >= NEAR_MIN_COVERAGE
+    )
+      status = 'near';
+    else status = 'far';
+    return { equipmentId: item.equipmentId, status, coverage, shortageKinds, unknownKinds };
+  });
+  const sortedItems = [...itemAssessments].sort((a, b) => {
+    const diff = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
+    if (diff !== 0) return diff;
+    // 同狀態覆蓋率高者排前（差一點先看到最接近的）
+    return (b.coverage ?? -1) - (a.coverage ?? -1);
+  });
+
+  // 競合：單獨看可製作的多件，合計需求是否超過庫存
+  const readyIds = new Set(
+    itemAssessments.filter((a) => a.status === 'ready').map((a) => a.equipmentId),
+  );
+  let contentionMaterialIds: string[] = [];
+  if (readyIds.size >= 2) {
+    const readyAggregate = aggregateRequirements(
+      catalog,
+      items.filter((i) => readyIds.has(i.equipmentId)),
+    );
+    contentionMaterialIds = readyAggregate.items
+      .filter((r) => r.materialId !== ZENNY_ID)
+      .filter((r) => (inventory[r.materialId]?.quantity ?? 0) < r.quantity)
+      .map((r) => r.materialId);
+  }
+
+  // 狩獵建議：缺口依來源家族分組
+  const categoryById = new Map(catalog.materials.map((m) => [m.id, m.category]));
+  const groups = new Map<string, HuntingGroup>();
+  for (const row of materialRows) {
+    if (row.status !== 'insufficient' || row.shortage === null) continue;
+    const category = categoryById.get(row.materialId) ?? GENERIC_CATEGORY;
+    let group = groups.get(category);
+    if (!group) {
+      group = {
+        category,
+        isGeneric: category === GENERIC_CATEGORY,
+        shortages: [],
+        shortageKinds: 0,
+        totalShortage: 0,
+      };
+      groups.set(category, group);
+    }
+    group.shortages.push({ materialId: row.materialId, shortage: row.shortage });
+    group.shortageKinds += 1;
+    group.totalShortage += row.shortage;
+  }
+  const byRarity = createRarityComparator(catalog);
+  const hunting = [...groups.values()]
+    .map((g) => ({
+      ...g,
+      shortages: [...g.shortages].sort((a, b) => byRarity(a.materialId, b.materialId)),
+    }))
+    .sort((a, b) => {
+      if (a.isGeneric !== b.isGeneric) return a.isGeneric ? 1 : -1;
+      if (b.shortageKinds !== a.shortageKinds) return b.shortageKinds - a.shortageKinds;
+      return b.totalShortage - a.totalShortage;
+    });
+
+  const unknownKinds = materialRows.filter((r) => r.status === 'unknown').length;
+  const shortageKinds = materialRows.filter((r) => r.status === 'insufficient').length;
+  return {
+    coverage: coverageOf(materialRows),
+    unknownKinds,
+    shortageKinds,
+    zenny: {
+      required: zennyRow?.required ?? 0,
+      owned: zennyRow?.owned,
+      shortage: zennyRow?.shortage ?? null,
+    },
+    items: sortedItems,
+    contentionMaterialIds,
+    hunting,
+    allReady: materialRows.length > 0 && unknownKinds === 0 && shortageKinds === 0,
+  };
+}
